@@ -72,6 +72,9 @@ export class Oda {
         const bas = !!m.bas && m.w !== 4;
         this.hasar(h, o, sl.hasar * (bas ? 2 : 1), bas);
       }
+      if (m.t === "iz" && Array.isArray(m.a) && Array.isArray(m.b) && simdi - (o.izSon || 0) > 40) {
+        o.izSon = simdi; this.yay({ t: "iz", a: m.a, b: m.b }, o.id);
+      }
       if (m.t === "bomba" && Array.isArray(m.p) && Array.isArray(m.v) && simdi - (o.bombaSon || 0) > 900) {
         o.bombaSon = simdi; o.bomba = true;
         this.yay({ t: "bomba", id: o.id, p: m.p, v: m.v }, o.id);
