@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BigArena">
 <title>BigArena</title>
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
 <style>
@@ -68,16 +72,20 @@ body.menude :is(#nisan,#skor,#bar,#durum,#haber,#kan,#yonok,#cik,.b){display:non
 .yuva img{width:100%;height:100%;object-fit:contain;pointer-events:none}
 .yuva small{position:absolute;left:4px;top:1px;color:#fff;font:700 10px system-ui}
 #skor{left:12px;right:auto;top:58px}
+#tam{position:fixed;left:90px;top:max(12px,env(safe-area-inset-top));z-index:3;display:none;padding:8px 14px}
+#rehber{position:fixed;inset:0;z-index:4;background:#000e;display:none;place-content:center;gap:14px;padding:24px;text-align:center;line-height:1.7}
 </style>
 </head>
 <body class="menude">
 <div class="u" id="kan"></div><div class="u" id="yonok"></div><div class="u" id="nisan">+</div><div class="u" id="durum"></div><div class="u" id="skor"></div><div class="u" id="haber"></div>
 <div id="bar"></div>
 <button class="gri" id="cik">Çık</button>
-<button class="b" id="ates" style="right:98px;bottom:64px;width:86px;height:86px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V10c0-4 2-6 4-8 2 2 4 4 4 8v11z" fill="#fff"/><path d="M8 17h8" stroke="#555c66"/></svg></button>
-<button class="b" id="doldur" style="right:108px;bottom:164px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 3v5h-5"/></svg></button>
-<button class="b" id="zipla" style="right:196px;bottom:20px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 12h5v9h8v-9h5z" fill="#fff"/></svg></button>
-<button class="b gizli" id="zum" style="right:196px;bottom:118px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 1v7M12 16v7M1 12h7M16 12h7"/><circle cx="12" cy="12" r="1" fill="#fff"/></svg></button>
+<button class="b" id="ates" style="right:214px;bottom:20px;width:86px;height:86px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V10c0-4 2-6 4-8 2 2 4 4 4 8v11z" fill="#fff"/><path d="M8 17h8" stroke="#555c66"/></svg></button>
+<button class="b" id="doldur" style="right:116px;bottom:182px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 3v5h-5"/></svg></button>
+<button class="b" id="zipla" style="right:98px;bottom:64px;width:104px;height:104px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 12h5v9h8v-9h5z" fill="#fff"/></svg></button>
+<button class="b gizli" id="zum" style="right:214px;bottom:118px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 1v7M12 16v7M1 12h7M16 12h7"/><circle cx="12" cy="12" r="1" fill="#fff"/></svg></button>
+<button class="gri" id="tam">Tam ekran</button>
+<div id="rehber"><p>iPhone / iPad’de uyarısız tam ekran için:<br>1. Safari’de Paylaş düğmesine bas<br>2. “Ana Ekrana Ekle”yi seç<br>3. Oyunu ana ekrandaki BigArena simgesinden aç</p><button class="gri" id="kapat">Tamam</button></div>
 <div id="menu">
   <div class="logo">Big<span>Arena</span></div>
   <button class="d" id="oyna">Oyna</button>
@@ -432,13 +440,14 @@ function sahteOda() {
     readyState: 1,
     yolla(m) { this.onmessage({ data: JSON.stringify(m) }); },
     basla() { this.yolla({ t: "merhaba", id: ben.id, liste: [ben, ...adamlar] }); },
-    hasar(h, miktar, bas) {
+    hasar(h, miktar, bas) { this.vurus(h, ben, miktar, bas); },
+    vurus(h, v, miktar, bas) {
       if (h.olu > 0) return;
       h.can -= miktar;
-      if (h.can > 0) return this.yolla({ t: "can", id: h.id, can: h.can, kim: ben.id });
+      if (h.can > 0) return this.yolla({ t: "can", id: h.id, can: h.can, kim: v.id });
       h.d++; h.can = 100;
-      if (h !== ben) ben.k++;
-      this.oldur(h, ben, bas);
+      if (h !== v) v.k++;
+      this.oldur(h, v, bas);
     },
     // En uzak doğma noktalarından birini seçer
     dogum(kimden) {
@@ -470,12 +479,18 @@ function sahteOda() {
           }
           continue;
         }
-        const dx = ben.x - b.x, dz = ben.z - b.z, u = Math.hypot(dx, dz) || 1;
-        const gor = u < 45 && goruyor(b, ben);
+        // Hedef: görebildiği en yakın canlı (oyuncu ya da başka bot)
+        const uzak = a => Math.hypot(a.x - b.x, a.z - b.z) * (a.id === b.av ? .7 : 1);
+        const adaylar = [ben, ...adamlar.filter(a => a !== b && !(a.olu > 0))].sort((p, q) => uzak(p) - uzak(q));
+        const gorulen = adaylar.find(a => uzak(a) < 45 && goruyor(b, a));
+        if (gorulen?.id !== b.av) { b.av = gorulen?.id; b.gordu = 0; }
+        const av = gorulen || adaylar[0];
+        const dx = av.x - b.x, dz = av.z - b.z, u = Math.hypot(dx, dz) || 1;
+        const gor = !!gorulen;
         b.gordu = gor ? b.gordu + dt : 0;
         // Kaçma: ona nişan alıp ateş edersen bazen yana atılır veya zıplar
         b.dusun -= dt; b.kac -= dt;
-        const nisanda = (-dx * bakisim.x - dz * bakisim.z) / u > .97;
+        const nisanda = ((b.x - ben.x) * bakisim.x + (b.z - ben.z) * bakisim.z) / (Math.hypot(b.x - ben.x, b.z - ben.z) || 1) > .97;
         if (b.dusun <= 0 && nisanda && simdi - sonAtis < 250) {
           b.dusun = .7;
           if (Math.random() < .5) { b.yan *= -1; b.kac = .45; if (Math.random() < .5 && b.vy === 0) b.vy = 7; }
@@ -487,7 +502,7 @@ function sahteOda() {
           mx = (dx * ileri - dz * b.yan) / u; mz = (dz * ileri + dx * b.yan) / u;
         } else {
           let hx = b.hedef[0] - b.x, hz = b.hedef[1] - b.z;
-          if (Math.hypot(hx, hz) < 1) b.hedef = Math.random() < .5 ? [ben.x, ben.z] : [rast(-26, 26), rast(-26, 26)];
+          if (Math.hypot(hx, hz) < 1) b.hedef = Math.random() < .5 ? [av.x, av.z] : [rast(-26, 26), rast(-26, 26)];
           const h = Math.hypot(hx, hz) || 1; mx = hx / h; mz = hz / h;
         }
         const n = Math.hypot(mx, mz) || 1, hiz = (b.kac > 0 ? 7.5 : 4.5) * dt / n;
@@ -503,15 +518,12 @@ function sahteOda() {
         b.r = gor ? Math.atan2(-dx, -dz) : Math.atan2(-mx, -mz);
         // Ateş: tepki süresi var, her mermi isabet etmez
         b.atis -= dt;
-        if (b.atis <= 0 && b.gordu > .6 && koruma <= 0) {
+        if (b.atis <= 0 && b.gordu > .6 && (av !== ben || koruma <= 0)) {
           b.atis = rast(.8, 1.6);
           const isabet = Math.random() < Math.max(.15, .6 - u * .01);
-          izMermi(b, ben, !isabet); ses(420, .09, .04);
-          if (isabet) {
-            ben.can -= 8;
-            if (ben.can > 0) this.yolla({ t: "can", id: ben.id, can: ben.can, kim: b.id });
-            else { ben.can = 100; ben.d++; b.k++; this.oldur(ben, b); }
-          }
+          izMermi(b, av, !isabet);
+          if (Math.hypot(b.x - ben.x, b.z - ben.z) < 25) ses(420, .09, .03);
+          if (isabet) this.vurus(av, b, av === ben ? 8 : 12);
         }
         if (paket > .066) this.yolla({ t: "m", id: b.id, x: b.x, y: b.y, z: b.z, r: b.r });
       }
@@ -702,6 +714,16 @@ $("ates").onpointerup = $("ates").onpointercancel = () => ates = false;
 $("zipla").onpointerdown = zipla;
 $("zum").onpointerdown = () => zumla();
 $("doldur").onpointerdown = doldur;
+// iOS'ta Safari'nin tam ekran modu "yazı yazıyorsunuz" uyarısı verdiği için ana ekran uygulaması kullanılır
+const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const kurulu = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+if (dokunmatik && !kurulu) $("tam").style.display = "block";
+$("tam").onclick = () => {
+  if (ios) $("rehber").style.display = "grid";
+  else if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.();
+};
+$("kapat").onclick = () => $("rehber").style.display = "none";
 oncontextmenu = e => e.preventDefault();
 
 // Verilen noktadaki en yüksek kutunun yüksekliği
