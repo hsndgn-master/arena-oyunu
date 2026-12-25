@@ -1,6 +1,10 @@
+import sayfa from "./index.html";
+
 export default {
   fetch(req, env) {
     const u = new URL(req.url);
+    if (u.pathname === "/" || u.pathname === "/index.html")
+      return new Response(sayfa, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
     if (u.pathname !== "/ws" || req.headers.get("Upgrade") !== "websocket")
       return new Response("Bulunamadı", { status: 404 });
     const oda = u.searchParams.get("oda") || "genel";
