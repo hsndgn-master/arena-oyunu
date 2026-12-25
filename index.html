@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Arena</title>
+<title>BigArena</title>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none}
 body{overflow:hidden;font:600 16px system-ui,sans-serif;color:#fff;background:#12324a;touch-action:none}
@@ -27,6 +28,19 @@ button{background:#ffb703;color:#1b1b1b}
 #skor div{display:grid;grid-template-columns:22px 1fr 30px 30px;gap:4px;padding:3px 4px;text-align:left;font-size:14px}
 #skor div:first-child{color:#ffb703}
 #skor .ben{background:#ffb70344;border-radius:6px}
+#menu{background:radial-gradient(circle at 50% 30%,#2b4a6f,#0b1420);justify-items:center;align-content:center;gap:28px;overflow:auto;padding:16px}
+#menu.siyah{background:#050507}
+.logo{font:400 clamp(44px,11vw,96px) "Russo One",Impact,sans-serif;font-style:italic;transform:rotate(-4deg);position:relative;padding:0 28px;text-shadow:4px 4px 0 #000;isolation:isolate}
+.logo::before{content:"";position:absolute;inset:14% 0;background:#e10600;transform:skewX(-14deg);box-shadow:8px 8px 0 #7a0300;z-index:-1}
+.d{font:400 24px "Russo One",Impact,sans-serif;text-transform:uppercase;transform:skewX(-8deg);padding:16px 54px;border-radius:6px;box-shadow:0 6px 0 #0008;cursor:pointer;transition:transform .1s}
+.d:hover{transform:skewX(-8deg) scale(1.05)}
+#mod{display:none;gap:16px;justify-items:center;width:min(640px,92vw)}
+.kartlar{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+.kart{width:250px;padding:28px 12px;line-height:1.6}
+.kart small{display:block;font:600 14px system-ui;text-transform:none}
+.mavi{background:#2563eb;color:#fff}
+.gri{background:#23252d;color:#fff;font-size:16px;padding:10px 24px}
+#cik{position:fixed;left:12px;top:12px;z-index:1;opacity:.8;padding:8px 14px}
 </style>
 </head>
 <body>
@@ -37,12 +51,20 @@ button{background:#ffb703;color:#1b1b1b}
 <button class="b" id="doldur" style="right:130px;bottom:130px">Doldur</button>
 <button class="b" id="bomba" style="right:230px;bottom:28px">Bomba</button>
 <button class="b" id="zum" style="right:230px;bottom:130px">Zoom</button>
+<button id="cik">Menü (Esc)</button>
 <div id="menu">
-  <h1>Arena</h1>
-  <input id="ad" placeholder="Adın" maxlength="14">
-  <input id="oda" placeholder="Oda adı (boş: genel)" maxlength="20">
-  <button id="basla">Oyuna gir</button>
-  <p id="not">PC: WASD, fare, boşluk, 1-5 veya tekerlek silah, sağ tık zoom, R doldur, G bomba<br>iPad: sol taraf yürü, sağ taraf bak</p>
+  <div class="logo">BigArena</div>
+  <button class="d" id="oyna">▶ Oyna</button>
+  <div id="mod">
+    <input id="ad" placeholder="Adın" maxlength="14">
+    <input id="oda" placeholder="Online oda adı (boş: genel)" maxlength="20">
+    <div class="kartlar">
+      <button class="d kart" id="online">Online Oyna<small>Arkadaşlarınla aynı odada</small></button>
+      <button class="d kart mavi" id="tek">Kendin Oyna<small>5 rakipli antrenman</small></button>
+    </div>
+    <p id="not">PC: WASD, fare, boşluk, 1-5 veya tekerlek silah, sağ tık zoom, R doldur, G bomba<br>iPad: sol taraf yürü, sağ taraf bak</p>
+    <button class="d gri" id="geri">Geri</button>
+  </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -169,9 +191,47 @@ function tablo() {
 let haberSaat;
 function haber(s) { $("haber").textContent = s; clearTimeout(haberSaat); haberSaat = setTimeout(() => $("haber").textContent = "", 2500); }
 
-function baglan() {
+// Çevrimdışı oda: sunucu yerine tarayıcıda çalışır. Adamlar şimdilik yerinde durur.
+function sahteOda() {
+  const yerler = [[-8,12],[8,12],[-12,0],[12,0],[0,-14]];
+  const yeni = (id, ad, x, z) => ({ id, ad, x, y: 0, z, r: 0, can: 100, k: 0, d: 0 });
+  const ben = yeni("ffff0000", "Sen", 0, 22);
+  const adamlar = yerler.map(([x, z], i) => ({ ...yeni(`000${i}bot`, `Bot ${i + 1}`, x, z), r: Math.atan2(x, z - 22), yer: [x, z] }));
+  let bombaYeri;
+  const oda = {
+    readyState: 1,
+    yolla(m) { this.onmessage({ data: JSON.stringify(m) }); },
+    basla() { this.yolla({ t: "merhaba", id: ben.id, liste: [ben, ...adamlar] }); },
+    hasar(h, miktar, bas) {
+      h.can -= miktar;
+      if (h.can > 0) return this.yolla({ t: "can", id: h.id, can: h.can, kim: ben.id });
+      h.d++; h.can = 100;
+      if (h !== ben) ben.k++;
+      const [x, z] = h.yer || [0, 22];
+      this.yolla({ t: "oldu", h: { ...h, x, z }, v: ben, bas });
+    },
+    send(veri) {
+      const m = JSON.parse(veri);
+      if (m.t === "m") Object.assign(ben, { x: m.x, y: m.y, z: m.z });
+      if (m.t === "vur") {
+        const h = adamlar.find(a => a.id === m.h);
+        if (h) this.hasar(h, [34,14,9,90,55][m.w] * (m.bas ? 2 : 1), m.bas);
+      }
+      if (m.t === "patla") {
+        this.yolla({ ...m, id: ben.id });
+        for (const h of [...adamlar, ben]) {
+          const u = Math.hypot(h.x - m.x, h.y + 1 - m.y, h.z - m.z);
+          if (u < 6) this.hasar(h, Math.round(110 - u * 16));
+        }
+      }
+    },
+    close() { this.readyState = 3; this.onclose(); }
+  };
+  return oda;
+}
+function baglan(tek) {
   const q = new URLSearchParams({ ad: $("ad").value || "Oyuncu", oda: $("oda").value.trim() || "genel" });
-  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?${q}`);
+  ws = tek ? sahteOda() : new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?${q}`);
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.t === "merhaba") { benim = m.id; m.liste.forEach(ekle); $("menu").style.display = "none"; }
@@ -199,10 +259,23 @@ function baglan() {
     benim = null; ates = false; can = 100; bombaSayi = 3; doluMermi(); benSkor = { k: 0, d: 0 };
     ucanlar.forEach(b => sahne.remove(b.m)); ucanlar.length = 0; $("menu").style.display = "grid";
   };
+  ws.basla?.();
 }
-$("basla").onclick = () => {
-  sesK ||= new (window.AudioContext || window.webkitAudioContext)(); sesK.resume(); if (!ws || ws.readyState === 3) baglan(); if (!dokunmatik) cizer.domElement.requestPointerLock?.(); };
-
+function baslat(tek) {
+  sesK ||= new (window.AudioContext || window.webkitAudioContext)(); sesK.resume();
+  if (!ws || ws.readyState === 3) baglan(tek);
+  if (!dokunmatik) cizer.domElement.requestPointerLock?.();
+}
+function ekran(mod) {
+  $("menu").classList.toggle("siyah", mod);
+  $("mod").style.display = mod ? "grid" : "none";
+  $("oyna").style.display = mod ? "none" : "";
+}
+$("oyna").onclick = () => ekran(true);
+$("geri").onclick = () => ekran(false);
+$("online").onclick = () => baslat(false);
+$("tek").onclick = () => baslat(true);
+$("cik").onclick = () => ws?.close();
 function degistir(i) { zumla(false); silah = i; dolum = 0; modeller.forEach((m, j) => m.visible = j === i); }
 function doldur() { if (!dolum && mermi[silah] < SILAH[silah].sarjor) dolum = performance.now() + 1500; }
 const isin = new THREE.Raycaster();
