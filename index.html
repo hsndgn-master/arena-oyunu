@@ -76,16 +76,23 @@ body.menude :is(#nisan,#skor,#bar,#durum,#haber,#kan,#yonok,#cik,.b){display:non
 #skor{left:12px;right:auto;top:58px}
 #tam{position:fixed;left:90px;top:max(12px,env(safe-area-inset-top));z-index:3;display:none;padding:8px 14px}
 #rehber{position:fixed;inset:0;z-index:4;background:#000e;display:none;place-content:center;gap:14px;padding:24px;text-align:center;line-height:1.7}
+.b{touch-action:none}
+@media (orientation:portrait){
+#ates{right:96px!important;bottom:142px!important}
+#zipla{right:102px!important;bottom:44px!important}
+#doldur{right:204px!important;bottom:60px!important}
+#zum{right:204px!important;bottom:157px!important}
+}
 </style>
 </head>
 <body class="menude">
 <div class="u" id="kan"></div><div class="u" id="yonok"></div><div class="u" id="nisan">+</div><div class="u" id="durum"></div><div class="u" id="skor"></div><div class="u" id="haber"></div>
 <div id="bar"></div>
 <button class="gri" id="cik">Çık</button>
-<button class="b" id="ates" style="right:214px;bottom:20px;width:86px;height:86px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V10c0-4 2-6 4-8 2 2 4 4 4 8v11z" fill="#fff"/><path d="M8 17h8" stroke="#555c66"/></svg></button>
-<button class="b" id="doldur" style="right:116px;bottom:182px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 3v5h-5"/></svg></button>
-<button class="b" id="zipla" style="right:98px;bottom:64px;width:104px;height:104px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 12h5v9h8v-9h5z" fill="#fff"/></svg></button>
-<button class="b gizli" id="zum" style="right:214px;bottom:118px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 1v7M12 16v7M1 12h7M16 12h7"/><circle cx="12" cy="12" r="1" fill="#fff"/></svg></button>
+<button class="b" id="ates" style="right:196px;bottom:44px;width:96px;height:96px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V10c0-4 2-6 4-8 2 2 4 4 4 8v11z" fill="#fff"/><path d="M8 17h8" stroke="#555c66"/></svg></button>
+<button class="b" id="doldur" style="right:108px;bottom:160px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 3v5h-5"/></svg></button>
+<button class="b" id="zipla" style="right:98px;bottom:44px;width:84px;height:84px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 12h5v9h8v-9h5z" fill="#fff"/></svg></button>
+<button class="b gizli" id="zum" style="right:212px;bottom:160px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 1v7M12 16v7M1 12h7M16 12h7"/><circle cx="12" cy="12" r="1" fill="#fff"/></svg></button>
 <button class="gri" id="tam">Tam ekran</button>
 <div id="rehber"><p id="rehberyazi"></p><button class="gri" id="kapat">Tamam</button></div>
 <div id="menu">
@@ -276,17 +283,26 @@ let ws, benim, can = 100, silah = 0, sonAtis = 0, dolum = 0, ates = false, yon =
 const dokunmatik = matchMedia("(pointer:coarse)").matches;
 if (dokunmatik) document.body.classList.add("dokun");
 
-const RENK = [0xd62828, 0x1d4ed8, 0x7b2cbf, 0xf77f00, 0x2d6a4f, 0xd63384];
+const RENK = [0xc8553d, 0x3a6ea5, 0x4f8a5b, 0x7d5ba6, 0xd08c34, 0x2a8c8c];
 function parca(geo, renk, x, y, z, ana) {
   const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: renk }));
   m.position.set(x, y, z); ana.add(m); return m;
 }
 const top_ = (r) => new THREE.SphereGeometry(r, 16, 12);
 const boru = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 12);
-// Köşeleri yuvarlatılmış blok
+let yuzResmi;
+function yuzDoku() {
+  if (yuzResmi) return yuzResmi;
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const k = c.getContext("2d");
+  k.strokeStyle = "#1b1b1b"; k.lineCap = "round"; k.lineWidth = 15;
+  k.beginPath(); k.moveTo(92, 62); k.lineTo(92, 112); k.moveTo(164, 62); k.lineTo(164, 112); k.stroke();
+  k.beginPath(); k.moveTo(64, 148); k.bezierCurveTo(90, 222, 166, 222, 192, 148); k.stroke();
+  return yuzResmi = new THREE.CanvasTexture(c);
+}
+// Köşeleri yuvarlatılmış kutu
 function yuvarlak(w, h, d, r) {
-  r = Math.min(r, w / 2, h / 2, d / 2);
-  const geo = new THREE.BoxGeometry(w, h, d, 4, 4, 4), p = geo.attributes.position, n = geo.attributes.normal;
+  const geo = new THREE.BoxGeometry(w, h, d, 6, 6, 6), p = geo.attributes.position, n = geo.attributes.normal;
   const ic = new THREE.Vector3(w / 2 - r, h / 2 - r, d / 2 - r), alt = ic.clone().negate(), v = new THREE.Vector3(), m = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i); m.copy(v).clamp(alt, ic); v.sub(m).normalize();
@@ -294,105 +310,68 @@ function yuvarlak(w, h, d, r) {
   }
   return geo;
 }
-let yuzResmi;
-function yuzDoku() {
-  if (yuzResmi) return yuzResmi;
-  const c = document.createElement("canvas"); c.width = c.height = 256;
-  const k = c.getContext("2d");
-  const daire = (x, y, r, renk) => { k.fillStyle = renk; k.beginPath(); k.arc(x, y, r, 0, 7); k.fill(); };
-  for (const x of [78, 178]) { daire(x, 112, 27, "#fff"); daire(x, 115, 18, "#3a6ea5"); daire(x, 115, 10, "#111"); daire(x + 6, 108, 5, "#fff"); }
-  k.strokeStyle = "#3b2618"; k.lineCap = "round"; k.lineWidth = 13;
-  k.beginPath(); k.moveTo(50, 77); k.lineTo(105, 72); k.moveTo(151, 72); k.lineTo(206, 77); k.stroke();
-  k.strokeStyle = "#8a3f32"; k.lineWidth = 9;
-  k.beginPath(); k.moveTo(100, 188); k.quadraticCurveTo(132, 208, 164, 180); k.stroke();
-  return yuzResmi = new THREE.CanvasTexture(c);
-}
 function isimEtiketi(ad) {
   const c = document.createElement("canvas"); c.width = 256; c.height = 64;
   const k = c.getContext("2d");
   k.font = "bold 36px system-ui"; k.textAlign = "center"; k.lineWidth = 6;
   k.strokeText(ad, 128, 44); k.fillStyle = "#fff"; k.fillText(ad, 128, 44);
   const e = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) }));
-  e.scale.set(2, .5, 1); e.position.y = 2.2; return e;
+  e.scale.set(2, .5, 1); e.position.y = 2.08; return e;
+}
+// Koşu animasyonu: adım hızı ve genliği gerçek hıza göre ayarlanır
+function kos(k, x, z, dt) {
+  let hiz = dt ? Math.hypot(x - k.x, z - k.z) / dt : 0;
+  if (hiz > 20) hiz = 0; // yeniden doğma ışınlanması
+  if (dt) { k.x = x; k.z = z; }
+  k.guc += (Math.min(1, hiz / 4.5) - k.guc) * Math.min(1, dt * 10);
+  k.faz += dt * (5 + hiz * 1.1);
+  const a = k.guc;
+  k.bacaklar.forEach((b, i) => {
+    const f = k.faz + i * Math.PI;
+    b.kalca.rotation.x = Math.sin(f) * .95 * a;
+    b.diz.rotation.x = -(.15 + Math.max(0, Math.cos(f)) * 1.5) * a; // ileri giderken diz bükülür
+  });
+  k.kollar.forEach((kol, i) => {
+    const salinim = -Math.sin(k.faz + i * Math.PI); // aynı taraftaki bacağın tersi
+    const durus = i ? .35 : .05, dirsek = i ? 1.2 : .2; // dururken sağ el silahı ileri tutar
+    kol.omuz.rotation.x = durus * (1 - a) + salinim * 1.05 * a;
+    kol.dirsek.rotation.x = dirsek * (1 - a) + (1.35 + salinim * .35) * a;
+  });
+  k.govde.rotation.x = -.2 * a; // öne eğilme
+  k.govde.position.y = .72 + Math.abs(Math.cos(k.faz)) * .08 * a; // hafif zıplama
 }
 function ekle(o) {
   if (o.id === benim) { Object.assign(oyuncu, { x: o.x, y: 0, z: o.z }); return; }
-  const g = new THREE.Group(), renk = RENK[parseInt(o.id.slice(0, 4), 16) % RENK.length], ten = 0xf1c27d;
-  const koyu = c => new THREE.Color(c).multiplyScalar(.65).getHex();
-  const PANTOLON = 0x2f3b52, BOT = 0x23201e, YELEK = 0x30343f, METAL = 0x22252a, SAC = 0x3b2618;
-  const grup = (x, y, z, ana = g) => { const p = new THREE.Group(); p.position.set(x, y, z); ana.add(p); return p; };
-  const blok = (w, h, d, c, x, y, z, ana = g, r = .03) => parca(yuvarlak(w, h, d, r), c, x, y, z, ana);
-  // İki parçalı uzuv: noktadan noktaya uzanır
-  const kemik = (a, b, ana) => {
-    const v = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)), boy = v.length();
-    const p = grup(...a, ana); p.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), v.normalize());
-    return [p, boy];
-  };
-  // Bacaklar: kalça, diz, bot
+  const g = new THREE.Group(), renk = RENK[parseInt(o.id.slice(0, 4), 16) % RENK.length];
+  const TEN = 0xe8b48a, PANTOLON = 0x37415a, AYAKKABI = 0x2a2522;
+  const grup = (x, y, z) => { const p = new THREE.Group(); p.position.set(x, y, z); g.add(p); return p; };
+  const blok = (w, h, d, c, x, y, z, ana = g, r = .08) => parca(yuvarlak(w, h, d, r), c, x, y, z, ana);
+  // Eklemli model: kalça, diz, omuz, dirsek
+  const eklem = (x, y, z, ana) => { const p = new THREE.Group(); p.position.set(x, y, z); ana.add(p); return p; };
   const bacaklar = [-.15, .15].map(x => {
-    const p = grup(x, .82, 0);
-    blok(.25, .38, .27, PANTOLON, 0, -.18, 0, p, .06);
-    blok(.23, .34, .25, PANTOLON, 0, -.5, 0, p, .05);
-    blok(.19, .14, .06, METAL, 0, -.39, -.13, p);
-    blok(.26, .17, .31, BOT, 0, -.71, -.025, p, .06);
-    blok(.27, .045, .33, 0x111111, 0, -.795, -.03, p, .015);
-    for (const y of [-.67, -.71]) blok(.12, .014, .012, 0x999999, 0, y, -.183, p, .004);
-    blok(.03, .14, .14, koyu(PANTOLON), x < 0 ? -.135 : .135, -.22, 0, p, .012);
-    return p;
+    const kalca = eklem(x, .72, 0, g);
+    blok(.27, .42, .29, PANTOLON, 0, -.17, 0, kalca, .11);
+    const diz = eklem(0, -.34, 0, kalca);
+    blok(.25, .36, .27, PANTOLON, 0, -.15, 0, diz, .1);
+    blok(.28, .14, .36, AYAKKABI, 0, -.31, -.03, diz, .065);
+    return { kalca, diz };
   });
-  // Gövde, kemer, yelek, sırt çantası
-  blok(.54, .16, .3, PANTOLON, 0, .86, 0, g, .05);
-  blok(.56, .07, .32, BOT, 0, .93, 0);
-  blok(.1, .06, .02, 0xffb703, 0, .93, -.165, g, .008);
-  blok(.58, .48, .32, renk, 0, 1.2, 0, g, .09);
-  blok(.46, .34, .37, YELEK, 0, 1.17, 0, g, .05);
-  for (const x of [-.15, 0, .15]) {
-    blok(.12, .13, .06, koyu(YELEK), x, 1.07, -.2, g, .02);
-    blok(.125, .035, .07, METAL, x, 1.135, -.2, g, .01);
-  }
-  for (const x of [-.16, .16]) blok(.09, .12, .36, YELEK, x, 1.39, 0, g, .025);
-  blok(.14, .07, .02, renk, .1, 1.25, -.19, g, .008);
-  blok(.36, .36, .16, koyu(renk), 0, 1.18, .24, g, .06);
-  blok(.26, .14, .06, METAL, 0, 1.09, .33, g, .025);
-  blok(.3, .08, .3, koyu(renk), 0, 1.445, 0, g, .035);
-  // Kafa, yüz, saç, kulaklık
-  blok(.14, .08, .14, ten, 0, 1.48, 0);
-  const kafa = grup(0, 1.7, 0);
-  blok(.44, .42, .42, ten, 0, 0, 0, kafa, .12);
+  const govde = eklem(0, .72, 0, g); // bunun içindeki y değerleri kalçaya göredir
+  blok(.64, .66, .36, renk, 0, .31, 0, govde, .14);
+  const kafa = eklem(0, .83, 0, govde);
+  blok(.44, .44, .42, TEN, 0, 0, 0, kafa, .12);
   const yuz = new THREE.Mesh(new THREE.PlaneGeometry(.34, .34), new THREE.MeshLambertMaterial({ map: yuzDoku(), transparent: true }));
-  yuz.position.set(0, -.015, -.212); yuz.rotation.y = Math.PI; kafa.add(yuz);
-  blok(.47, .13, .46, SAC, 0, .18, .01, kafa, .06);
-  blok(.46, .28, .11, SAC, 0, .03, .19, kafa, .05);
-  for (const [x, y, e] of [[-.13, .15, .18], [.02, .165, -.12], [.15, .14, -.2]]) blok(.17, .08, .09, SAC, x, y, -.2, kafa, .03).rotation.z = e;
-  blok(.5, .04, .07, METAL, 0, .255, .02, kafa, .018);
-  for (const x of [-.245, .245]) {
-    blok(.07, .17, .15, METAL, x, -.01, .02, kafa, .03);
-    blok(.02, .09, .08, renk, x * 1.16, -.01, .02, kafa, .008);
-    blok(.03, .2, .04, METAL, x * 1.01, .16, .02, kafa, .012);
-  }
-  // Kollar: omuz, üst kol, ön kol, eldiven, parmaklar
-  for (const [omuz, dirsek, el] of [[[-.39, 1.36, 0], [-.27, 1.08, -.34], [.1, 1.08, -.66]], [[.39, 1.36, 0], [.43, 1.08, -.1], [.21, 1.05, -.39]]]) {
-    blok(.23, .17, .25, renk, omuz[0], omuz[1], 0, g, .07);
-    const [ust, a] = kemik(omuz, dirsek);
-    blok(.18, a + .06, .19, renk, 0, -a / 2, 0, ust, .06);
-    blok(.195, .05, .205, koyu(renk), 0, -a * .72, 0, ust, .012);
-    const [on, b] = kemik(dirsek, el);
-    blok(.165, b, .17, ten, 0, -b / 2, 0, on, .055);
-    blok(.18, .11, .185, METAL, 0, -b + .09, 0, on, .025);
-    blok(.15, .13, .15, BOT, 0, -b - .02, 0, on, .045);
-    for (const x of [-.045, 0, .045]) blok(.038, .07, .05, BOT, x, -b - .09, -.04, on, .014);
-  }
-  // Silah
-  const silahG = grup(.16, 1.13, -.56);
-  blok(.09, .13, .46, METAL, 0, 0, 0, silahG, .018);
-  blok(.1, .09, .24, 0x6b4226, 0, -.005, -.31, silahG);
-  blok(.075, .1, .24, 0x6b4226, 0, -.025, .32, silahG);
-  blok(.06, .2, .09, METAL, 0, -.14, -.07, silahG, .015).rotation.x = .3;
-  blok(.055, .14, .065, BOT, 0, -.11, .15, silahG, .015).rotation.x = -.3;
-  blok(.035, .035, .34, 0x111111, 0, .02, -.58, silahG, .012);
-  blok(.055, .055, .07, METAL, 0, .02, -.76, silahG, .012);
-  blok(.02, .07, .02, METAL, 0, .08, -.68, silahG, .005);
-  blok(.045, .045, .14, 0x111111, 0, .1, .02, silahG, .018);
+  yuz.position.z = -.213; yuz.rotation.y = Math.PI; kafa.add(yuz);
+  const kollar = [-.43, .43].map(x => {
+    const omuz = eklem(x, .54, 0, govde);
+    blok(.22, .36, .25, renk, 0, -.13, 0, omuz, .1);
+    const dirsek = eklem(0, -.29, 0, omuz);
+    blok(.18, .34, .2, TEN, 0, -.15, 0, dirsek, .085);
+    if (x > 0) blok(.1, .46, .12, 0x2b2f36, 0, -.42, 0, dirsek, .035); // elindeki silah
+    return { omuz, dirsek };
+  });
+  const iskelet = { govde, kollar, bacaklar, faz: 0, guc: 0, x: o.x, z: o.z };
+  kos(iskelet, 0, 0, 0); // duruş pozu
   const parcalar = [];
   g.traverse(c => {
     if (!c.isMesh) return;
@@ -403,7 +382,7 @@ function ekle(o) {
   golge.rotation.x = -Math.PI / 2; golge.position.y = .02; g.add(golge);
   g.add(isimEtiketi(o.ad));
   g.position.set(o.x, o.y, o.z); g.rotation.y = o.r; sahne.add(g);
-  digerleri.set(o.id, { ...o, g, parcalar, bacaklar, iz: [] });
+  digerleri.set(o.id, { ...o, g, parcalar, iskelet, iz: [] });
 }
 function skorYaz(o) { const q = digerleri.get(o.id); if (q) Object.assign(q, { k: o.k, d: o.d }); }
 let benSkor = { k: 0, d: 0 };
@@ -712,7 +691,7 @@ onpointerup = onpointercancel = e => {
   if (joy?.id === e.pointerId) joy = null;
   if (bak?.id === e.pointerId) bak = null;
 };
-$("ates").onpointerdown = () => ates = true;
+$("ates").onpointerdown = e => { ates = true; if (e.pointerType !== "mouse") bak = { id: e.pointerId, x: e.clientX, y: e.clientY }; };
 $("ates").onpointerup = $("ates").onpointercancel = () => ates = false;
 $("zipla").onpointerdown = zipla;
 $("zum").onpointerdown = () => zumla();
@@ -777,7 +756,7 @@ function dongu(t) {
         o.g.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k);
         yol = k < 1 ? Math.hypot(b.x - a.x, b.z - a.z) : 0;
       }
-      o.bacaklar.forEach((b, i) => b.rotation.x = yol > .05 ? Math.sin(t * .012 + i * Math.PI) * .7 : 0);
+      kos(o.iskelet, o.g.position.x, o.g.position.z, dt);
     });
     if (t - sonGonder > 66 && ws.readyState === 1) {
       sonGonder = t;
