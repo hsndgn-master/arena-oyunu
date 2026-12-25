@@ -14,7 +14,7 @@ canvas{display:block}
 #durum{left:16px;bottom:16px;font-size:22px}
 #skor{right:12px;top:12px;text-align:right;white-space:pre}
 #haber{left:50%;top:18%;transform:translateX(-50%)}
-#menu{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:#12324aee;z-index:2}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;z-index:2}
 input,button{font:inherit;padding:12px 18px;border:0;border-radius:8px}
 input{user-select:text;-webkit-user-select:text}
 button{background:#ffb703;color:#1b1b1b}
@@ -28,10 +28,23 @@ button{background:#ffb703;color:#1b1b1b}
 #skor div{display:grid;grid-template-columns:22px 1fr 30px 30px;gap:4px;padding:3px 4px;text-align:left;font-size:14px}
 #skor div:first-child{color:#ffb703}
 #skor .ben{background:#ffb70344;border-radius:6px}
-#menu{background:radial-gradient(circle at 50% 30%,#2b4a6f,#0b1420);justify-items:center;align-content:center;gap:28px;overflow:auto;padding:16px}
+#menu{background:radial-gradient(circle at 50% 30%,#2b4a6f,#0b1420 75%);gap:24px;overflow-y:auto;touch-action:pan-y;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));transition:background .4s}
+#menu>*{flex-shrink:0}
+#menu>.logo{margin-top:auto}
+#oyna,#mod{margin-bottom:auto}
 #menu.siyah{background:#050507}
-.logo{font:400 clamp(44px,11vw,96px) "Russo One",Impact,sans-serif;font-style:italic;transform:rotate(-4deg);position:relative;padding:0 28px;text-shadow:4px 4px 0 #000;isolation:isolate}
-.logo::before{content:"";position:absolute;inset:14% 0;background:#e10600;transform:skewX(-14deg);box-shadow:8px 8px 0 #7a0300;z-index:-1}
+.logo{margin-bottom:16px;position:relative;isolation:isolate;padding:14px 34px 18px;font:400 clamp(40px,12vw,100px)/1 "Russo One",Impact,"Arial Black",sans-serif;transform:rotate(-4deg) skewX(-8deg);text-shadow:0 2px 0 #c9c9c9,0 4px 0 #8d8d8d,0 9px 14px #000a;animation:gir .7s cubic-bezier(.2,1.4,.4,1) both}
+.logo span{color:#ffd21f;text-shadow:0 2px 0 #e0a800,0 4px 0 #9a6f00,0 9px 14px #000a}
+.logo::before{content:"";position:absolute;inset:4px 0;z-index:-1;border:4px solid #fff;background:linear-gradient(110deg,transparent 42%,#fff5 50%,transparent 58%) 0 0/250% 100%,linear-gradient(#ff2a1f,#b80500);box-shadow:10px 10px 0 #5c0200,0 0 45px #e1060088;animation:parla 3s ease-in-out infinite}
+.logo::after{content:"";position:absolute;left:12%;right:-6%;bottom:-20px;height:7px;background:#ffd21f;z-index:-1}
+@keyframes parla{from{background-position:150% 0,0 0}60%,to{background-position:-60% 0,0 0}}
+@keyframes gir{from{opacity:0;translate:0 24px;scale:.94}to{opacity:1;translate:0 0;scale:1}}
+#oyna{background:linear-gradient(#ffd21f,#ff9f00);animation:gir .5s .15s ease-out both}
+#mod>*{animation:gir .45s ease-out both}
+#mod>:nth-child(2){animation-delay:.06s}
+#mod>:nth-child(3){animation-delay:.12s}
+#mod>:nth-child(n+4){animation-delay:.18s}
+@media (max-height:500px){#menu{gap:12px}.logo{font-size:44px}#mod{gap:8px!important}.kart{padding:12px!important}#not{display:none}input{padding:8px 12px}.d{padding:10px 34px;font-size:20px}}
 .d{font:400 24px "Russo One",Impact,sans-serif;text-transform:uppercase;transform:skewX(-8deg);padding:16px 54px;border-radius:6px;box-shadow:0 6px 0 #0008;cursor:pointer;transition:transform .1s}
 .d:hover{transform:skewX(-8deg) scale(1.05)}
 #mod{display:none;gap:16px;justify-items:center;width:min(640px,92vw)}
@@ -53,13 +66,13 @@ button{background:#ffb703;color:#1b1b1b}
 <button class="b" id="zum" style="right:230px;bottom:130px">Zoom</button>
 <button id="cik">Menü (Esc)</button>
 <div id="menu">
-  <div class="logo">BigArena</div>
-  <button class="d" id="oyna">▶ Oyna</button>
+  <div class="logo">Big<span>Arena</span></div>
+  <button class="d" id="oyna">Oyna</button>
   <div id="mod">
     <input id="ad" placeholder="Adın" maxlength="14">
     <input id="oda" placeholder="Online oda adı (boş: genel)" maxlength="20">
     <div class="kartlar">
-      <button class="d kart" id="online">Online Oyna<small>Arkadaşlarınla aynı odada</small></button>
+      <button class="d kart" id="online"><span lang="en">Online</span> Oyna<small>Arkadaşlarınla aynı odada</small></button>
       <button class="d kart mavi" id="tek">Kendin Oyna<small>5 rakipli antrenman</small></button>
     </div>
     <p id="not">PC: WASD, fare, boşluk, 1-5 veya tekerlek silah, sağ tık zoom, R doldur, G bomba<br>iPad: sol taraf yürü, sağ taraf bak</p>
@@ -234,7 +247,7 @@ function baglan(tek) {
   ws = tek ? sahteOda() : new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?${q}`);
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.t === "merhaba") { benim = m.id; m.liste.forEach(ekle); $("menu").style.display = "none"; }
+    if (m.t === "merhaba") { benim = m.id; m.liste.forEach(ekle); $("menu").style.display = "none"; cizer.domElement.animate?.([{ opacity: 0 }, { opacity: 1 }], 500); }
     if (m.t === "dolu") $("not").textContent = "Oda dolu, başka bir oda adı yaz.";
     if (m.t === "geldi") { ekle(m.o); haber(m.o.ad + " katıldı"); }
     if (m.t === "m") { const o = digerleri.get(m.id); if (o) { o.iz.push({ t: performance.now(), x: m.x, y: m.y, z: m.z }); if (o.iz.length > 12) o.iz.shift(); o.g.rotation.y = m.r; } }
@@ -257,7 +270,7 @@ function baglan(tek) {
   ws.onclose = () => {
     digerleri.forEach(o => sahne.remove(o.g)); digerleri.clear();
     benim = null; ates = false; can = 100; bombaSayi = 3; doluMermi(); benSkor = { k: 0, d: 0 };
-    ucanlar.forEach(b => sahne.remove(b.m)); ucanlar.length = 0; $("menu").style.display = "grid";
+    ucanlar.forEach(b => sahne.remove(b.m)); ucanlar.length = 0; $("menu").style.display = "flex";
   };
   ws.basla?.();
 }
