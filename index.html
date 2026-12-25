@@ -204,24 +204,116 @@ function tablo() {
 let haberSaat;
 function haber(s) { $("haber").textContent = s; clearTimeout(haberSaat); haberSaat = setTimeout(() => $("haber").textContent = "", 2500); }
 
-// Çevrimdışı oda: sunucu yerine tarayıcıda çalışır. Adamlar şimdilik yerinde durur.
+// Çevrimdışı oda: sunucu yerine tarayıcıda çalışır. Botlar burada yönetilir.
+const rast = (a, b) => a + Math.random() * (b - a);
+const gorus = new THREE.Raycaster();
+function goruyor(a, b) {
+  const bas = new THREE.Vector3(a.x, a.y + 1.6, a.z), yon_ = new THREE.Vector3(b.x - a.x, b.y - a.y, b.z - a.z);
+  gorus.far = yon_.length(); gorus.set(bas, yon_.normalize());
+  return !gorus.intersectObjects(duvarlar).length;
+}
+function izMermi(a, b, iska) {
+  const son = new THREE.Vector3(b.x + (iska ? rast(-1.5, 1.5) : 0), b.y + 1.2 + (iska ? rast(-.3, .8) : 0), b.z + (iska ? rast(-1.5, 1.5) : 0));
+  const bas = new THREE.Vector3(a.x, a.y + 1.2, a.z);
+  const c = new THREE.Mesh(new THREE.BoxGeometry(.04, .04, bas.distanceTo(son)), new THREE.MeshBasicMaterial({ color: 0xfff3a0 }));
+  c.position.set((bas.x + son.x) / 2, (bas.y + son.y) / 2, (bas.z + son.z) / 2); sahne.add(c); c.lookAt(son);
+  setTimeout(() => sahne.remove(c), 70);
+}
 function sahteOda() {
   const yerler = [[-8,12],[8,12],[-12,0],[12,0],[0,-14]];
   const yeni = (id, ad, x, z) => ({ id, ad, x, y: 0, z, r: 0, can: 100, k: 0, d: 0 });
   const ben = yeni("ffff0000", "Sen", 0, 22);
-  const adamlar = yerler.map(([x, z], i) => ({ ...yeni(`000${i}bot`, `Bot ${i + 1}`, x, z), r: Math.atan2(x, z - 22), yer: [x, z] }));
+  const adamlar = yerler.map(([x, z], i) => ({ ...yeni(`000${i}bot`, `Bot ${i + 1}`, x, z), r: Math.atan2(x, z - 22), bot: true, vy: 0, olu: 0, hedef: [x, z], atis: rast(2, 3), gordu: 0, yan: 1, kac: 0, dusun: 0 }));
+  let paket = 0, koruma = 2;
   let bombaYeri;
   const oda = {
     readyState: 1,
     yolla(m) { this.onmessage({ data: JSON.stringify(m) }); },
     basla() { this.yolla({ t: "merhaba", id: ben.id, liste: [ben, ...adamlar] }); },
     hasar(h, miktar, bas) {
+      if (h.olu > 0) return;
       h.can -= miktar;
       if (h.can > 0) return this.yolla({ t: "can", id: h.id, can: h.can, kim: ben.id });
       h.d++; h.can = 100;
       if (h !== ben) ben.k++;
-      const [x, z] = h.yer || [0, 22];
-      this.yolla({ t: "oldu", h: { ...h, x, z }, v: ben, bas });
+      this.oldur(h, ben, bas);
+    },
+    // En uzak doğma noktalarından birini seçer
+    dogum(kimden) {
+      const n = [[-25,-25],[25,25],[-25,25],[25,-25],[0,22],[0,-22],[-25,0],[25,0]];
+      n.sort((a, b) => Math.hypot(b[0] - kimden.x, b[1] - kimden.z) - Math.hypot(a[0] - kimden.x, a[1] - kimden.z));
+      return n[Math.floor(Math.random() * 4)];
+    },
+    oldur(h, v, bas) {
+      if (h === ben) {
+        const [x, z] = this.dogum(adamlar[Math.floor(Math.random() * 5)]);
+        koruma = 2; Object.assign(ben, { x, y: 0, z });
+      }
+      this.yolla({ t: "oldu", h: { ...h }, v: { ...v }, bas });
+      if (h.bot) {
+        h.olu = 3;
+        const o = digerleri.get(h.id); o.iz = []; o.g.visible = false; o.g.position.y = -50;
+      }
+    },
+    guncelle(dt) {
+      koruma -= dt; paket += dt;
+      const simdi = performance.now(), bakisim = kam.getWorldDirection(new THREE.Vector3());
+      for (const b of adamlar) {
+        const o = digerleri.get(b.id);
+        if (b.olu > 0) {
+          if ((b.olu -= dt) <= 0) {
+            const [x, z] = this.dogum(ben);
+            Object.assign(b, { x, y: 0, z, vy: 0, can: 100, gordu: 0, hedef: [x, z] });
+            o.iz = []; o.g.position.set(x, 0, z); o.g.visible = true;
+          }
+          continue;
+        }
+        const dx = ben.x - b.x, dz = ben.z - b.z, u = Math.hypot(dx, dz) || 1;
+        const gor = u < 45 && goruyor(b, ben);
+        b.gordu = gor ? b.gordu + dt : 0;
+        // Kaçma: ona nişan alıp ateş edersen bazen yana atılır veya zıplar
+        b.dusun -= dt; b.kac -= dt;
+        const nisanda = (-dx * bakisim.x - dz * bakisim.z) / u > .97;
+        if (b.dusun <= 0 && nisanda && simdi - sonAtis < 250) {
+          b.dusun = .7;
+          if (Math.random() < .5) { b.yan *= -1; b.kac = .45; if (Math.random() < .5 && b.vy === 0) b.vy = 7; }
+        }
+        let mx, mz;
+        if (gor) {
+          if (Math.random() < dt * .7) b.yan *= -1;
+          const ileri = u > 16 ? 1 : u < 7 ? -1 : 0;
+          mx = (dx * ileri - dz * b.yan) / u; mz = (dz * ileri + dx * b.yan) / u;
+        } else {
+          let hx = b.hedef[0] - b.x, hz = b.hedef[1] - b.z;
+          if (Math.hypot(hx, hz) < 1) b.hedef = Math.random() < .5 ? [ben.x, ben.z] : [rast(-26, 26), rast(-26, 26)];
+          const h = Math.hypot(hx, hz) || 1; mx = hx / h; mz = hz / h;
+        }
+        const n = Math.hypot(mx, mz) || 1, hiz = (b.kac > 0 ? 7.5 : 4.5) * dt / n;
+        const x = b.x + mx * hiz, z = b.z + mz * hiz;
+        let takildi = false;
+        if (zemin(x, b.z) <= b.y + .1) b.x = x; else takildi = true;
+        if (zemin(b.x, z) <= b.y + .1) b.z = z; else takildi = true;
+        if (takildi) { b.yan *= -1; b.hedef = [rast(-26, 26), rast(-26, 26)]; }
+        if (b.vy === 0 && Math.random() < dt * (takildi ? 3 : .35)) b.vy = 7;
+        b.vy -= 18 * dt; b.y += b.vy * dt;
+        const yer = zemin(b.x, b.z);
+        if (b.y <= yer) { b.y = yer; b.vy = 0; }
+        b.r = gor ? Math.atan2(-dx, -dz) : Math.atan2(-mx, -mz);
+        // Ateş: tepki süresi var, her mermi isabet etmez
+        b.atis -= dt;
+        if (b.atis <= 0 && b.gordu > .6 && koruma <= 0) {
+          b.atis = rast(.8, 1.6);
+          const isabet = Math.random() < Math.max(.15, .6 - u * .01);
+          izMermi(b, ben, !isabet); ses(420, .09, .04);
+          if (isabet) {
+            ben.can -= 8;
+            if (ben.can > 0) this.yolla({ t: "can", id: ben.id, can: ben.can, kim: b.id });
+            else { ben.can = 100; ben.d++; b.k++; this.oldur(ben, b); }
+          }
+        }
+        if (paket > .066) this.yolla({ t: "m", id: b.id, x: b.x, y: b.y, z: b.z, r: b.r });
+      }
+      if (paket > .066) paket = 0;
     },
     send(veri) {
       const m = JSON.parse(veri);
@@ -422,6 +514,7 @@ function dongu(t) {
     if (oyuncu.y <= yer) { oyuncu.y = yer; oyuncu.vy = 0; }
     if (dolum && t > dolum) { mermi[silah] = SILAH[silah].sarjor; dolum = 0; }
     if (ates) sik(t);
+    ws.guncelle?.(dt);
     bombaYurut(dt);
     const an = performance.now() - 130;
     digerleri.forEach(o => {
