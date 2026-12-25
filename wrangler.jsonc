@@ -1,7 +1,0 @@
-{
-  "name": "arena-oyunu",
-  "main": "index.js",
-  "compatibility_date": "2026-12-01",
-  "durable_objects": { "bindings": [{ "name": "ODA", "class_name": "Oda" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Oda"] }]
-}
