@@ -7,6 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BigArena">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-512.png">
 <title>BigArena</title>
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
 <style>
@@ -85,7 +87,7 @@ body.menude :is(#nisan,#skor,#bar,#durum,#haber,#kan,#yonok,#cik,.b){display:non
 <button class="b" id="zipla" style="right:98px;bottom:64px;width:104px;height:104px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 12h5v9h8v-9h5z" fill="#fff"/></svg></button>
 <button class="b gizli" id="zum" style="right:214px;bottom:118px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 1v7M12 16v7M1 12h7M16 12h7"/><circle cx="12" cy="12" r="1" fill="#fff"/></svg></button>
 <button class="gri" id="tam">Tam ekran</button>
-<div id="rehber"><p>iPhone / iPad’de uyarısız tam ekran için:<br>1. Safari’de Paylaş düğmesine bas<br>2. “Ana Ekrana Ekle”yi seç<br>3. Oyunu ana ekrandaki BigArena simgesinden aç</p><button class="gri" id="kapat">Tamam</button></div>
+<div id="rehber"><p id="rehberyazi"></p><button class="gri" id="kapat">Tamam</button></div>
 <div id="menu">
   <div class="logo">Big<span>Arena</span></div>
   <button class="d" id="oyna">Oyna</button>
@@ -97,6 +99,7 @@ body.menude :is(#nisan,#skor,#bar,#durum,#haber,#kan,#yonok,#cik,.b){display:non
       <button class="d kart mavi" id="tek">Kendin Oyna<small>5 rakipli antrenman</small></button>
     </div>
     <p id="not">PC: WASD, fare, boşluk, 1-6 veya tekerlek silah, sağ tık zoom, R doldur, G el bombası<br>iPad: sol taraf yürü, sağ taraf bak</p>
+    <button class="d gri" id="ekle" style="display:none">Ana ekrana ekle</button>
     <button class="d gri" id="geri">Geri</button>
   </div>
 </div>
@@ -714,14 +717,24 @@ $("ates").onpointerup = $("ates").onpointercancel = () => ates = false;
 $("zipla").onpointerdown = zipla;
 $("zum").onpointerdown = () => zumla();
 $("doldur").onpointerdown = doldur;
-// iOS'ta Safari'nin tam ekran modu "yazı yazıyorsunuz" uyarısı verdiği için ana ekran uygulaması kullanılır
+// Tam ekran ve ana ekrana ekleme
 const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const kurulu = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-if (dokunmatik && !kurulu) $("tam").style.display = "block";
+const kurulu = navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen) and (pointer: coarse)").matches;
+let kurulum = null;
+function rehber(metin) { $("rehberyazi").textContent = metin; $("rehber").style.display = "grid"; }
+const elle = ios ? "Paylaş düğmesine bas, sonra “Ana Ekrana Ekle”yi seç." : "Tarayıcı menüsünü (⋮) aç, sonra “Ana ekrana ekle” ya da “Uygulamayı yükle”yi seç.";
+if (!kurulu) { $("tam").style.display = "block"; $("ekle").style.display = "block"; }
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); kurulum = e; });
+addEventListener("appinstalled", () => $("ekle").style.display = "none");
+$("ekle").onclick = () => {
+  if (kurulum) { kurulum.prompt(); kurulum = null; } else rehber(elle);
+};
 $("tam").onclick = () => {
-  if (ios) $("rehber").style.display = "grid";
-  else if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.();
+  const k = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  const ac = k.requestFullscreen || k.webkitRequestFullscreen;
+  if (ac) ac.call(k);
+  else rehber("Bu tarayıcı tam ekranı desteklemiyor. " + elle);
 };
 $("kapat").onclick = () => $("rehber").style.display = "none";
 oncontextmenu = e => e.preventDefault();
