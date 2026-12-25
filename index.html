@@ -349,6 +349,10 @@ function dongu(t) {
       }
       o.bacaklar.forEach((b, i) => b.rotation.x = yol > .05 ? Math.sin(t * .012 + i * Math.PI) * .7 : 0);
     });
+    if (t - sonGonder > 66 && ws.readyState === 1) {
+      sonGonder = t;
+      ws.send(JSON.stringify({ t: "m", x: +oyuncu.x.toFixed(2), y: +oyuncu.y.toFixed(2), z: +oyuncu.z.toFixed(2), r: +yon.toFixed(2) }));
+    }
     $("durum").textContent = `Can ${can}   ${SILAH[silah].ad} ${dolum ? "dolduruluyor" : silah === 4 ? "" : mermi[silah] + "/" + SILAH[silah].sarjor}   Bomba ${bombaSayi}`;
   }
   modeller[silah].position.z += (-.5 - modeller[silah].position.z) * .2;
