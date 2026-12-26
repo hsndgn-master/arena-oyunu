@@ -163,6 +163,9 @@ body.menude #menu:not(.siyah){gap:22px}
 #isimsor{position:fixed;inset:0;z-index:9;background:#000b;display:none;place-content:center;padding:16px}
 #isimsor .kutu{width:min(320px,90vw)}
 #isimsor input{font:inherit;width:100%;padding:10px;border-radius:8px;text-align:center}
+#dash{right:160px;bottom:146px;width:74px;height:74px;font:400 15px "Lilita One",sans-serif;color:#fff}
+#dash.bekle{opacity:.5}
+@media (orientation:portrait){#dash{right:200px;bottom:140px}#zum{bottom:226px!important}}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 </head>
@@ -171,9 +174,9 @@ body.menude #menu:not(.siyah){gap:22px}
 <div id="bar"></div>
 <button class="gri" id="cik">Çık</button>
 <button class="b" id="ates" style="right:196px;bottom:44px;width:96px;height:96px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V10c0-4 2-6 4-8 2 2 4 4 4 8v11z" fill="#fff"/><path d="M8 17h8" stroke="#555c66"/></svg></button>
-<button class="b" id="doldur" style="right:108px;bottom:160px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 3v5h-5"/></svg></button>
+<button class="b" id="doldur" style="right:98px;bottom:232px;width:60px;height:60px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 3v5h-5"/></svg></button>
 <button class="b" id="zipla" style="right:98px;bottom:44px;width:84px;height:84px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 12h5v9h8v-9h5z" fill="#fff"/></svg></button>
-<button class="b gizli" id="zum" style="right:212px;bottom:160px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 1v7M12 16v7M1 12h7M16 12h7"/><circle cx="12" cy="12" r="1" fill="#fff"/></svg></button>
+<button class="b gizli" id="zum" style="right:244px;bottom:156px"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 1v7M12 16v7M1 12h7M16 12h7"/><circle cx="12" cy="12" r="1" fill="#fff"/></svg></button>
 <button class="gri" id="tam">Tam ekran</button>
 <div id="rehber"><p id="rehberyazi"></p><button class="gri" id="kapat">Tamam</button></div>
 <div id="olum"><h2>ÖLDÜN</h2><p id="sayac"></p></div>
@@ -420,7 +423,7 @@ function isimEtiketi(ad) {
 function kos(k, x, z, dt, havada) {
   if (havada) { k.x = x; k.z = z; return; }
   let anlik = dt ? Math.hypot(x - k.x, z - k.z) / dt : 0;
-  if (anlik > 20) anlik = 0; // yeniden doğma ışınlanması
+  if (anlik > 40) anlik = 0; // yeniden doğma ışınlanması
   if (dt) { k.x = x; k.z = z; }
   k.hiz = (k.hiz || 0) + (anlik - (k.hiz || 0)) * Math.min(1, dt * 8); // ani takılmaları yumuşat
   k.guc += (Math.min(1, k.hiz / 3.5) - k.guc) * Math.min(1, dt * 8);
@@ -700,7 +703,14 @@ function sahteOda() {
         b.mz = (b.mz || 0) + (mz - (b.mz || 0)) * Math.min(1, dt * 7);
         mx = b.mx; mz = b.mz;
         const n = Math.max(1, Math.hypot(mx, mz)), hiz = (b.kac > 0 ? 7.5 : 4.5) * dt / n;
-        const x = b.x + mx * hiz, z = b.z + mz * hiz;
+        // Dash: kaçarken sık, savaşırken ara sıra (3 sn bekleme)
+        b.dbekle = (b.dbekle || 0) - dt; b.atil = (b.atil || 0) - dt;
+        if (gor && b.dbekle <= 0 && Math.random() < dt * (b.kac > 0 ? 5 : .4)) {
+          b.atil = .18; b.dbekle = 3;
+          if (u > 18) { b.ax = dx / u; b.az = dz / u; } else { b.ax = -dz * b.yan / u; b.az = dx * b.yan / u; }
+        }
+        const ek = b.atil > 0 ? 17 * dt : 0;
+        const x = b.x + mx * hiz + (b.ax || 0) * ek, z = b.z + mz * hiz + (b.az || 0) * ek;
         let takildi = false;
         if (zemin(x, b.z) <= b.y + .1) b.x = x; else takildi = true;
         if (zemin(b.x, z) <= b.y + .1) b.z = z; else takildi = true;
@@ -968,7 +978,7 @@ tuval.onpointerdown = e => {
   } else if (e.clientX < innerWidth / 2) joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
   else bak = { id: e.pointerId, x: e.clientX, y: e.clientY };
 };
-tuval.onmousedown = e => { if (e.button === 2) zumla(); };
+tuval.onmousedown = e => { if (e.button === 2) { if (silah === 3) zumla(); else dashAt(); } };
 onpointermove = e => {
   if (joy?.id === e.pointerId) { joy.dx = (e.clientX - joy.x) / 50; joy.dy = (e.clientY - joy.y) / 50; }
   if (bak?.id === e.pointerId) { cevir((e.clientX - bak.x) * .006, (e.clientY - bak.y) * .006); bak.x = e.clientX; bak.y = e.clientY; }
@@ -1036,6 +1046,7 @@ function dongu(t) {
     const z = oyuncu.z + (-Math.cos(yon) * ileri - Math.sin(yon) * yana) * hiz;
     if (zemin(x, oyuncu.z) <= oyuncu.y + .1) oyuncu.x = x;
     if (zemin(oyuncu.x, z) <= oyuncu.y + .1) oyuncu.z = z;
+    dashYurut(dt);
     oyuncu.vy -= 18 * dt; oyuncu.y += oyuncu.vy * dt;
     const yer = zemin(oyuncu.x, oyuncu.z);
     if (oyuncu.y <= yer) { oyuncu.y = yer; oyuncu.vy = 0; }
@@ -1073,6 +1084,7 @@ function dongu(t) {
     }
     $("durum").textContent = `Can ${can}   ${SILAH[silah].ad} ${dolum ? "dolduruluyor" : silah > 3 ? "" : mermi[silah] + "/" + SILAH[silah].sarjor}`;
     yuvalar[5].yazi.textContent = "6  x" + bombaSayi;
+    dashGoster();
   }
   modeller[silah].position.z += (-.6 - modeller[silah].position.z) * .2;
   if (mac && !giris) {
@@ -1320,6 +1332,46 @@ function ikonlar3d() {
 }
 try { ikonlar3d(); } catch (e) { console.error(e); } // çizilemezse düz ikonlar kalır
 $("login").innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="#fff"><circle cx="12" cy="7" r="5"/><path d="M2 22c1-11 19-11 20 0z"/></svg>Login';
+
+// ---- Dash ----
+const DASH_BEKLEME = 3;
+let dashSon = 0, dashSure = 0, dashX = 0, dashZ = 0;
+function dashAt() {
+  if (!benim || benOlu || giris || performance.now() - dashSon < DASH_BEKLEME * 1000) return;
+  let ileri = (tus.KeyW ? 1 : 0) - (tus.KeyS ? 1 : 0) - (joy ? joy.dy : 0);
+  let yana = (tus.KeyD ? 1 : 0) - (tus.KeyA ? 1 : 0) + (joy ? joy.dx : 0);
+  if (Math.hypot(ileri, yana) < .2) { ileri = 1; yana = 0; } // dururken baktığın yöne
+  const n = Math.hypot(ileri, yana);
+  dashX = (-Math.sin(yon) * ileri + Math.cos(yon) * yana) / n;
+  dashZ = (-Math.cos(yon) * ileri - Math.sin(yon) * yana) / n;
+  dashSon = performance.now(); dashSure = .18; ses(260, .18, .08);
+}
+function dashYurut(dt) {
+  if (dashSure > 0) {
+    dashSure -= dt;
+    const x = oyuncu.x + dashX * 20 * dt, z = oyuncu.z + dashZ * 20 * dt;
+    if (zemin(x, oyuncu.z) <= oyuncu.y + .1) oyuncu.x = x;
+    if (zemin(oyuncu.x, z) <= oyuncu.y + .1) oyuncu.z = z;
+  }
+  if (!zum) { // hız hissi
+    const fov = dashSure > 0 ? 88 : 75;
+    if (Math.abs(kam.fov - fov) > .2) { kam.fov += (fov - kam.fov) * Math.min(1, dt * 14); kam.updateProjectionMatrix(); }
+  }
+}
+document.body.insertAdjacentHTML("beforeend", '<button class="b" id="dash"></button>');
+function dashGoster() {
+  const kalan = Math.max(0, DASH_BEKLEME - (performance.now() - dashSon) / 1000), yazi = kalan ? kalan.toFixed(1) : "DASH";
+  if ($("dash").textContent !== yazi) { $("dash").textContent = yazi; $("dash").classList.toggle("bekle", !!kalan); }
+  if (!dokunmatik) $("durum").textContent += `   Dash ${kalan ? yazi : "✓"}`;
+}
+$("dash").textContent = "DASH";
+$("dash").onpointerdown = dashAt;
+BUTONLAR.push("dash");
+if (yerler.dash) yerlestir($("dash"), yerler.dash);
+VARSAYILAN.dash = "ShiftLeft"; ADLAR.dash = "Dash";
+ayar.tus.dash ||= "ShiftLeft";
+const dashAsagi = onkeydown;
+onkeydown = e => { if (tusCevir(e.code) === "ShiftLeft") dashAt(); dashAsagi(e); };
 </script>
 </body>
 </html>
