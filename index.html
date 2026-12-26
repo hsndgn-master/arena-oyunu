@@ -133,7 +133,38 @@ body:not(.menude) #tam,#menu.siyah>#login,#menu.siyah>#altbar,#menu.siyah>.logo+
 #panel label{display:flex;flex-direction:column;gap:4px;width:100%;text-align:center}
 #duzen{position:fixed;inset:0;z-index:8;background:#12324af2;display:none;text-align:center;padding-top:20vh}
 #duzen .b{display:grid!important;position:fixed;margin:0;touch-action:none}
+/* veck.io tarzı düğmeler */
+.d,.gri,#login,#tam,#altbar button{font-family:"Lilita One","Russo One",sans-serif;font-style:normal;text-shadow:0 2px 0 #0008}
+.d,#login,#tam{transform:none!important;border-radius:9px;border:2px solid #0006;box-shadow:inset 0 2px 0 #fff6,inset 0 -5px 0 #0003,0 3px 6px #0006}
+.d{background:linear-gradient(#ffc62e,#f08c00);color:#fff;letter-spacing:.02em;padding:11px 34px;font-size:21px}
+.d:hover{filter:brightness(1.1)}
+.d:active,#login:active,#tam:active{translate:0 2px}
+.d.gri,button.gri{background:linear-gradient(#5b6270,#3a404b);color:#fff}
+.d.mavi{background:linear-gradient(#3fa0ff,#1668cf)}
+.d.yesil{background:linear-gradient(#55c15a,#2c8c34)}
+.d.kirmizi{background:linear-gradient(#e8493f,#b4231b)}
+.kutu{background:#20242ee8;border:2px solid #0008;box-shadow:inset 0 2px 0 #fff2}
+#login{background:linear-gradient(#3b97f5,#1b6bd0);font-size:17px;padding:7px 18px;display:flex;gap:6px;align-items:center}
+#tam{background:#0009;padding:5px 10px}
+/* küçük logo: fotoğraftaki coin sayacının yeri */
+#menu:not(.siyah)>.logo{font-size:20px;margin:0 0 auto;padding:6px 14px;text-shadow:0 2px 0 #0008}
+#menu:not(.siyah)>.logo::before{border-width:2px;box-shadow:3px 3px 0 #5c0200}
+#menu:not(.siyah)>.logo::after,#mod #ad{display:none}
+body.menude #menu:not(.siyah){gap:22px}
+#menu #mod .kartlar{gap:10px;flex-wrap:nowrap}
+#menu #mod .kart{width:auto;min-width:150px;max-width:48vw;padding:5px 16px 8px;font-size:clamp(16px,3.4vw,24px);line-height:1.15;background:linear-gradient(#55c15a,#2c8c34)}
+#menu #mod .kart.mavi{background:linear-gradient(#3fa0ff,#1668cf)}
+#menu #mod .kart small{font:400 11px "Lilita One",sans-serif;opacity:.85}
+#altbar{transform:none;background:none;border-radius:0;gap:14px;padding:0 26px;position:relative;isolation:isolate}
+#altbar::before{content:"";position:absolute;inset:auto 0 0;height:28px;background:#8a3f14e6;transform:skewX(-14deg);border-radius:4px;z-index:-1}
+#altbar button{padding:0 4px 1px;min-width:60px;font-size:14px}
+#altbar img{width:54px;height:48px;margin-bottom:-9px;pointer-events:none}
+#altbar span{position:relative}
+#isimsor{position:fixed;inset:0;z-index:9;background:#000b;display:none;place-content:center;padding:16px}
+#isimsor .kutu{width:min(320px,90vw)}
+#isimsor input{font:inherit;width:100%;padding:10px;border-radius:8px;text-align:center}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 </head>
 <body class="menude">
 <div class="u" id="kan"></div><div class="u" id="yonok"></div><div class="u" id="nisan">+</div><div class="u" id="durum"></div><div class="u" id="skor"></div><div class="u" id="haber"></div>
@@ -777,7 +808,7 @@ let hataMesaji = "";
 function lobiMesaj(m) {
   if (m.t === "lobi") lobiEkrani(m);
   else if (m.t === "kuyrukta") kuyrukEkrani(m);
-  else if (m.t === "hata") { hataMesaji = m.m; arkadasEkrani(m.m); }
+  else if (m.t === "hata") { hataMesaji = ""; const eski = ws; ws = null; eski.close(); arkadasEkrani(m.m); }
   else if (m.t === "sahip") beyinKur(m.botlar);
   else return false;
   return true;
@@ -816,7 +847,7 @@ function baglan(ilk) {
   };
   ws.onclose = () => {
     if (soket !== ws) return;
-    beyin = null; clearInterval(kuyrukSaat);
+    beyin = null; clearInterval(kuyrukSaat); ekran();
     digerleri.forEach(o => sahne.remove(o.g)); digerleri.clear();
     if (hataMesaji) setTimeout(() => arkadasEkrani(hataMesaji));
     giris = mac = null; dogusum = 1; $("giris").style.display = "none"; $("sure").textContent = "";
@@ -826,7 +857,7 @@ function baglan(ilk) {
   };
 }
 function ekran() { // ana menü
-  $("panel").style.display = "none"; $("menu").classList.remove("siyah"); $("mod").style.display = "flex";
+  $("panel").style.display = "none"; $("panel").innerHTML = ""; $("menu").classList.remove("siyah"); $("mod").style.display = "flex";
 }
 $("oyna").onclick = () => ekran(true);
 $("geri").onclick = () => ekran(false);
@@ -1152,7 +1183,7 @@ function duzenle() {
 }
 
 // ---- Dil: kaynak metinler Türkçe, İngilizce için ekranda çevrilir ----
-const TAM = { "Sen": "You", "Ö": "D", "Oyuncu": "Player", "Süre": "Time", "Ses": "Sound", "Geri": "Back", "Katıl": "Join", "Evet": "Yes", "Hayır": "No", "Tamam": "OK", "Harita": "Map", "Dil": "Language" };
+const TAM = { "Profil": "Profile", "Sen": "You", "Ö": "D", "Oyuncu": "Player", "Süre": "Time", "Ses": "Sound", "Geri": "Back", "Katıl": "Join", "Evet": "Yes", "Hayır": "No", "Tamam": "OK", "Harita": "Map", "Dil": "Language" };
 const PARCA = `Geri kalan oyuncular botlar ile doldurulsun mu?|Fill the remaining slots with bots?
 Ayarları seç, kodu arkadaşlarına gönder.|Pick the settings and send the code to your friends.
 iPhone / iPad’de uyarısız tam ekran için:|For warning-free full screen on iPhone / iPad:
@@ -1199,7 +1230,6 @@ El Bombası|Grenade
 Bıçak|Knife
 Can |HP 
 Görevler|Tasks
-Profil|Profile
 Ayarlar|Settings
 Hassasiyet|Sensitivity
 Butonları düzenle|Edit buttons
@@ -1233,6 +1263,63 @@ if (ayar.dil === "en") {
     .observe(document.body, { subtree: true, childList: true, characterData: true });
 }
 ekran();
+
+// ---- İsim yalnızca oyuna girerken sorulur ----
+PARCA.unshift(["Adını yaz", "Enter your name"], ["Vazgeç", "Cancel"]);
+document.body.insertAdjacentHTML("beforeend", '<div id="isimsor"><div class="kutu"><h3>Adını yaz</h3><input id="isimgir" maxlength="14" placeholder="Adın"><button class="d yesil" id="isimtamam">Tamam</button><button class="d gri" id="isimvazgec">Vazgeç</button></div></div>');
+$("ad").value = oku("isim", "");
+const asilBaglanti = baglanti;
+baglanti = ilk => {
+  if ($("ad").value.trim()) return asilBaglanti(ilk);
+  $("isimsor").style.display = "grid"; $("isimgir").value = ""; $("isimgir").focus();
+  $("isimtamam").onclick = () => {
+    const ad = $("isimgir").value.trim();
+    if (!ad) return $("isimgir").focus();
+    $("ad").value = ad; sakla("isim", ad); $("isimsor").style.display = "none"; asilBaglanti(ilk);
+  };
+};
+$("isimvazgec").onclick = () => $("isimsor").style.display = "none";
+
+// ---- Alt bar için 3D ikonlar ----
+function ikonlar3d() {
+  const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  r.setSize(162, 144);
+  const ekle3 = (g, geo, renk, x = 0, y = 0, z = 0) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: renk, shininess: 60 })); m.position.set(x, y, z); g.add(m); return m;
+  };
+  const kutu3 = (g, w, h, d, renk, x, y, z) => ekle3(g, yuvarlak(w, h, d, Math.min(w, h, d) * .3), renk, x, y, z);
+  const MODEL = {
+    gorev: g => { // not panosu
+      kutu3(g, 1.3, 1.65, .18, 0x2f6fd6, 0, 0, 0); kutu3(g, 1.05, 1.35, .08, 0xfff6e0, 0, -.06, .12);
+      kutu3(g, .55, .24, .2, 0xb9c2cc, 0, .76, .14);
+      for (const y of [.3, -.08, -.46]) { kutu3(g, .17, .17, .08, 0x35b44a, -.32, y, .19); kutu3(g, .48, .09, .06, 0x55606e, .13, y, .18); }
+    },
+    profil: g => { // karakter büstü
+      ekle3(g, new THREE.SphereGeometry(.44, 24, 18), 0xe8b48a, 0, .34, 0);
+      ekle3(g, new THREE.SphereGeometry(.48, 24, 12, 0, Math.PI * 2, 0, 1.3), 0x6b4423, 0, .39, -.02).rotation.x = -.25;
+      for (const x of [-.15, .15]) ekle3(g, new THREE.SphereGeometry(.055, 10, 8), 0x1b1b1b, x, .34, .41);
+      kutu3(g, 1.25, .72, .65, 0xd83a34, 0, -.45, 0);
+    },
+    ayarlar: g => { // dişli
+      const sekil = new THREE.Shape();
+      for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2, u = i % 4 < 2 ? .88 : .66; sekil[i ? "lineTo" : "moveTo"](Math.cos(a) * u, Math.sin(a) * u); }
+      const delik = new THREE.Path(); delik.absarc(0, 0, .27, 0, Math.PI * 2, true); sekil.holes.push(delik);
+      ekle3(g, new THREE.ExtrudeGeometry(sekil, { depth: .28, bevelEnabled: true, bevelSize: .05, bevelThickness: .06, bevelSegments: 2 }), 0xffa51f, 0, 0, -.14);
+    }
+  };
+  for (const id in MODEL) {
+    const sh = new THREE.Scene(), g = new THREE.Group(); MODEL[id](g); g.rotation.set(.2, -.4, .08);
+    const isik = new THREE.DirectionalLight(0xffffff, .7); isik.position.set(2, 3, 4);
+    sh.add(g, new THREE.HemisphereLight(0xffffff, 0x555566, .75), isik);
+    const c = new THREE.OrthographicCamera(-1.12, 1.12, 1, -1, .1, 20); c.position.z = 6;
+    r.render(sh, c);
+    const resim = document.createElement("img"), yazi = document.createElement("span"), b = $(id);
+    resim.src = r.domElement.toDataURL(); yazi.textContent = b.textContent.trim(); b.replaceChildren(resim, yazi);
+  }
+  r.dispose(); r.forceContextLoss();
+}
+try { ikonlar3d(); } catch (e) { console.error(e); } // çizilemezse düz ikonlar kalır
+$("login").innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="#fff"><circle cx="12" cy="7" r="5"/><path d="M2 22c1-11 19-11 20 0z"/></svg>Login';
 </script>
 </body>
 </html>
