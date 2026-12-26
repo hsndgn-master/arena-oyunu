@@ -23,6 +23,8 @@ const SILAH = [[34,150],[14,50],[9,30],[90,700],[55,300]].map(([hasar, ara]) => 
 const DOGUS = [[-25, -25], [25, 25], [-25, 25], [25, -25], [0, 22], [0, -22]];
 const dogus = () => DOGUS[Math.floor(Math.random() * DOGUS.length)];
 
+const simdiMi = () => Date.now();
+
 export class Oda {
   constructor() { this.p = new Map(); }
 
@@ -38,11 +40,13 @@ export class Oda {
   }
 
   hasar(h, v, miktar, bas) {
+    if (Date.now() < h.olu) return; // ölüyken hasar almaz
     h.can -= miktar;
     if (h.can > 0) return this.yay({ t: "can", id: h.id, can: h.can, kim: v.id });
     if (v !== h) v.k++;
     h.d++; h.can = 100;
     [h.x, h.z] = dogus(); h.y = 0;
+    h.olu = Date.now() + 4000;
     this.yay({ t: "oldu", h: this.bilgi(h), v: this.bilgi(v), bas });
   }
 
@@ -67,14 +71,14 @@ export class Oda {
     ws.addEventListener("message", e => {
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
-      if (m.t === "m" && [m.x, m.y, m.z, m.r].every(Number.isFinite)) {
+      if (m.t === "m" && !(simdiMi() < o.olu) && [m.x, m.y, m.z, m.r].every(Number.isFinite)) {
         Object.assign(o, { x: m.x, y: m.y, z: m.z, r: m.r });
         this.yay({ t: "m", id: o.id, x: o.x, y: o.y, z: o.z, r: o.r }, o.id);
       }
       const simdi = Date.now();
       if (m.t === "vur") {
         const h = this.p.get(m.h), sl = SILAH[m.w];
-        if (!h || !sl || h === o || simdi - o.son < sl.ara) return;
+        if (!h || !sl || h === o || simdi < o.olu || simdi - o.son < sl.ara) return;
         o.son = simdi;
         const bas = !!m.bas && m.w !== 4;
         this.hasar(h, o, sl.hasar * (bas ? 2 : 1), bas);
