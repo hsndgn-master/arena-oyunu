@@ -74,7 +74,7 @@ export class Oda {
     o.koz = [0, 1, 2].map(i => Math.min(10, Math.max(0, m.koz?.[i] | 0)));
     let oda;
     if (m.t === "kuyruk") {
-      oda = this.kuyruk ||= yeniOda(null, { kisi: 6, sure: 180, harita: Math.random() < .5 ? "ada" : "klasik" });
+      oda = this.kuyruk ||= yeniOda(null, { kisi: 6, sure: 180, harita: Math.random() < .75 ? "ada" : "klasik" });
     } else if (m.t === "kur") {
       let kod;
       do kod = String(1000 + Math.floor(Math.random() * 9000)); while (this.odalar.has(kod));
