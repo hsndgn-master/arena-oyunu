@@ -14,91 +14,133 @@ export default {
       return new Response(sayfa, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
     if (u.pathname !== "/ws" || req.headers.get("Upgrade") !== "websocket")
       return new Response("Bulunamadı", { status: 404 });
-    const oda = u.searchParams.get("oda") || "genel";
-    return env.ODA.get(env.ODA.idFromName(oda)).fetch(req);
+    return env.ODA.get(env.ODA.idFromName("merkez")).fetch(req);
   }
 };
 
-const SILAH = [[34,150],[14,50],[9,30],[90,700],[55,300]].map(([hasar, ara]) => ({ hasar, ara }));
-const DOGUS = [[-25, -25], [25, 25], [-25, 25], [25, -25], [0, 22], [0, -22]];
-const dogus = () => DOGUS[Math.floor(Math.random() * DOGUS.length)];
-
-const simdiMi = () => Date.now();
+const SILAH = [[34,150],[14,50],[9,30],[90,700],[55,300],[110,0],[10,500]].map(([hasar, ara]) => ({ hasar, ara }));
+const DOGUS = [[-25,-25],[25,25],[-25,25],[25,-25],[0,22],[0,-22],[-25,0],[25,0]];
+const BOTLAR = ["Jack","Roxanne","Jane","Clever","Oliver","Emma","Liam","Mia"];
+const yolla = (o, m) => { try { o.ws?.send(JSON.stringify(m)); } catch {} };
+const yay = (oda, m, haric) => oda.p.forEach(o => { if (o.id !== haric) yolla(o, m); });
+const insanlar = oda => [...oda.p.values()].filter(o => o.ws);
+const bilgi = ({ id, ad, x, y, z, r, can, k, d }) => ({ id, ad, x, y, z, r, can, k, d });
+const oyuncu = (ad, ws) => ({ ws, ad, id: crypto.randomUUID().slice(0, 8), x: 0, y: 0, z: 0, r: 0, can: 100, k: 0, d: 0, son: 0, olu: 0 });
+const yeniOda = (kod, ayar) => ({ kod, ayar, p: new Map(), sahip: null, basladi: false });
+const lobiYay = oda => insanlar(oda).forEach(o => yolla(o, { t: "lobi", kod: oda.kod, ayar: oda.ayar, liste: insanlar(oda).map(q => q.ad), sahip: o.id === oda.sahip }));
 
 export class Oda {
-  constructor() { this.p = new Map(); }
+  constructor() { this.odalar = new Map(); this.kuyruk = null; }
 
-  yay(msg, haric) {
-    const s = JSON.stringify(msg);
-    for (const o of this.p.values())
-      if (o.id !== haric) try { o.ws.send(s); } catch {}
+  baslat(oda, bot) {
+    clearTimeout(oda.saat);
+    if (this.kuyruk === oda) this.kuyruk = null;
+    oda.basladi = true;
+    for (let i = 0; bot && oda.p.size < oda.ayar.kisi; i++) { const b = oyuncu(BOTLAR[i], null); oda.p.set(b.id, b); }
+    [...oda.p.values()].forEach((o, i) => [o.x, o.z] = DOGUS[i % 8]);
+    const koru = Date.now() + 5000; oda.p.forEach(o => o.olu = koru);
+    const liste = [...oda.p.values()].map(bilgi), botlar = [...oda.p.values()].filter(o => !o.ws).map(bilgi);
+    insanlar(oda).forEach(o => yolla(o, { t: "merhaba", id: o.id, liste, sure: oda.ayar.sure, botlar: o.id === oda.sahip ? botlar : null }));
   }
 
-  bilgi(o) {
-    const { id, ad, x, y, z, r, can, k, d } = o;
-    return { id, ad, x, y, z, r, can, k, d };
-  }
-
-  hasar(h, v, miktar, bas) {
-    if (Date.now() < h.olu) return; // ölüyken hasar almaz
+  hasar(oda, h, v, miktar, bas) {
+    if (Date.now() < h.olu) return;
     h.can -= miktar;
-    if (h.can > 0) return this.yay({ t: "can", id: h.id, can: h.can, kim: v.id });
+    if (h.can > 0) return yay(oda, { t: "can", id: h.id, can: h.can, kim: v.id });
     if (v !== h) v.k++;
-    h.d++; h.can = 100;
-    [h.x, h.z] = dogus(); h.y = 0;
-    h.olu = Date.now() + 4000;
-    this.yay({ t: "oldu", h: this.bilgi(h), v: this.bilgi(v), bas });
+    h.d++; h.can = 100; h.olu = Date.now() + 4000;
+    [h.x, h.z] = DOGUS[Math.floor(Math.random() * 8)]; h.y = 0;
+    yay(oda, { t: "oldu", h: bilgi(h), v: bilgi(v), bas });
   }
 
-  fetch(req) {
+  katil(ws, m) {
+    const o = oyuncu(String(m.ad || "Oyuncu").slice(0, 14), ws);
+    let oda;
+    if (m.t === "kuyruk") {
+      oda = this.kuyruk ||= yeniOda(null, { kisi: 6, sure: 180, harita: "Arena" });
+    } else if (m.t === "kur") {
+      let kod;
+      do kod = String(1000 + Math.floor(Math.random() * 9000)); while (this.odalar.has(kod));
+      oda = yeniOda(kod, { kisi: Math.min(8, Math.max(2, m.kisi | 0)), sure: m.sure === 300 ? 300 : 180, harita: "Arena" });
+      this.odalar.set(kod, oda);
+    } else if (m.t === "katil") {
+      oda = this.odalar.get(String(m.kod));
+      const hata = !oda ? "Bu kodla bir oda yok." : oda.basladi ? "Bu odada maç başlamış." : oda.p.size >= oda.ayar.kisi ? "Oda dolu." : null;
+      if (hata) { yolla({ ws }, { t: "hata", m: hata }); return []; }
+    } else return [];
+    oda.p.set(o.id, o); oda.sahip ||= o.id;
+    if (oda.kod) lobiYay(oda);
+    else {
+      if (oda.p.size === 1) { oda.son = Date.now() + 10000; oda.saat = setTimeout(() => this.baslat(oda, true), 10000); }
+      yay(oda, { t: "kuyrukta", n: oda.p.size, kalan: oda.son - Date.now() });
+      if (oda.p.size >= 6) this.baslat(oda, false);
+    }
+    return [oda, o];
+  }
+
+  oyun(oda, o, m) {
+    const simdi = Date.now(), sahip = o.id === oda.sahip;
+    if (!oda.basladi) { if (m.t === "basla" && sahip && oda.kod) this.baslat(oda, !!m.bot); return; }
+    // Oda sahibi botlar adına da mesaj gönderebilir
+    const k = m.bot ? (sahip && !oda.p.get(m.bot)?.ws ? oda.p.get(m.bot) : null) : o;
+    if (!k) return;
+    if (m.t === "m" && !(simdi < k.olu) && [m.x, m.y, m.z, m.r].every(Number.isFinite)) {
+      Object.assign(k, { x: m.x, y: m.y, z: m.z, r: m.r });
+      yay(oda, { t: "m", id: k.id, x: k.x, y: k.y, z: k.z, r: k.r }, o.id);
+    }
+    if (m.t === "vur") {
+      const h = oda.p.get(m.h), sl = SILAH[m.w];
+      if (!h || !sl || h === k || simdi < k.olu || simdi - k.son < sl.ara || (m.w === 6 && !m.bot)) return;
+      k.son = simdi;
+      const bas = !!m.bas && m.w < 4;
+      this.hasar(oda, h, k, sl.hasar * (bas ? 2 : 1), bas);
+    }
+    if (m.t === "iz" && Array.isArray(m.a) && Array.isArray(m.b)) yay(oda, { t: "iz", a: m.a, b: m.b }, o.id);
+    if (m.t === "bomba" && Array.isArray(m.p) && Array.isArray(m.v) && simdi - (o.bombaSon || 0) > 900) {
+      o.bombaSon = simdi; o.bomba = true;
+      yay(oda, { t: "bomba", id: o.id, p: m.p, v: m.v }, o.id);
+    }
+    if (m.t === "patla" && o.bomba && [m.x, m.y, m.z].every(Number.isFinite)) {
+      o.bomba = false;
+      yay(oda, { t: "patla", id: o.id, x: m.x, y: m.y, z: m.z });
+      for (const h of [...oda.p.values()]) {
+        const u = Math.hypot(h.x - m.x, h.y + 1 - m.y, h.z - m.z);
+        if (u < 6) this.hasar(oda, h, o, Math.round(110 - u * 16));
+      }
+    }
+  }
+
+  cik(oda, o) {
+    if (!oda.p.delete(o.id)) return;
+    const kalan = insanlar(oda);
+    if (!kalan.length || (oda.kod && !oda.basladi && oda.sahip === o.id)) {
+      clearTimeout(oda.saat);
+      if (this.kuyruk === oda) this.kuyruk = null;
+      if (this.odalar.get(oda.kod) === oda) this.odalar.delete(oda.kod);
+      kalan.forEach(q => { yolla(q, { t: "hata", m: "Oda sahibi odayı kapattı." }); q.ws.close(); });
+      return;
+    }
+    const devret = oda.sahip === o.id;
+    if (devret) oda.sahip = kalan[0].id;
+    if (oda.basladi) {
+      yay(oda, { t: "gitti", id: o.id });
+      if (devret) yolla(kalan[0], { t: "sahip", botlar: [...oda.p.values()].filter(q => !q.ws).map(bilgi) });
+    } else if (oda.kod) lobiYay(oda);
+    else yay(oda, { t: "kuyrukta", n: oda.p.size, kalan: oda.son - Date.now() });
+  }
+
+  fetch() {
     const [istemci, ws] = Object.values(new WebSocketPair());
     ws.accept();
-    if (this.p.size >= 8) {
-      ws.send(JSON.stringify({ t: "dolu" }));
-      ws.close();
-      return new Response(null, { status: 101, webSocket: istemci });
-    }
-    const [x, z] = dogus();
-    const o = {
-      ws, id: crypto.randomUUID().slice(0, 8),
-      ad: (new URL(req.url).searchParams.get("ad") || "Oyuncu").slice(0, 14),
-      x, y: 0, z, r: 0, can: 100, k: 0, d: 0, son: 0
-    };
-    this.p.set(o.id, o);
-    ws.send(JSON.stringify({ t: "merhaba", id: o.id, liste: [...this.p.values()].map(q => this.bilgi(q)) }));
-    this.yay({ t: "geldi", o: this.bilgi(o) }, o.id);
-
+    let oda, o;
     ws.addEventListener("message", e => {
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
-      if (m.t === "m" && !(simdiMi() < o.olu) && [m.x, m.y, m.z, m.r].every(Number.isFinite)) {
-        Object.assign(o, { x: m.x, y: m.y, z: m.z, r: m.r });
-        this.yay({ t: "m", id: o.id, x: o.x, y: o.y, z: o.z, r: o.r }, o.id);
-      }
-      const simdi = Date.now();
-      if (m.t === "vur") {
-        const h = this.p.get(m.h), sl = SILAH[m.w];
-        if (!h || !sl || h === o || simdi < o.olu || simdi - o.son < sl.ara) return;
-        o.son = simdi;
-        const bas = !!m.bas && m.w !== 4;
-        this.hasar(h, o, sl.hasar * (bas ? 2 : 1), bas);
-      }
-      if (m.t === "iz" && Array.isArray(m.a) && Array.isArray(m.b) && simdi - (o.izSon || 0) > 40) {
-        o.izSon = simdi; this.yay({ t: "iz", a: m.a, b: m.b }, o.id);
-      }
-      if (m.t === "bomba" && Array.isArray(m.p) && Array.isArray(m.v) && simdi - (o.bombaSon || 0) > 900) {
-        o.bombaSon = simdi; o.bomba = true;
-        this.yay({ t: "bomba", id: o.id, p: m.p, v: m.v }, o.id);
-      }
-      if (m.t === "patla" && o.bomba && [m.x, m.y, m.z].every(Number.isFinite)) {
-        o.bomba = false;
-        this.yay({ t: "patla", id: o.id, x: m.x, y: m.y, z: m.z });
-        const vurulan = [...this.p.values()].map(h => [h, Math.hypot(h.x - m.x, h.y + 1 - m.y, h.z - m.z)]);
-        for (const [h, u] of vurulan) if (u < 6) this.hasar(h, o, Math.round(110 - u * 16));
-      }
+      if (!m) return;
+      if (oda) this.oyun(oda, o, m);
+      else [oda, o] = this.katil(ws, m);
     });
-
-    const cik = () => { if (this.p.delete(o.id)) this.yay({ t: "gitti", id: o.id }); };
+    const cik = () => { if (oda) this.cik(oda, o); };
     ws.addEventListener("close", cik);
     ws.addEventListener("error", cik);
     return new Response(null, { status: 101, webSocket: istemci });

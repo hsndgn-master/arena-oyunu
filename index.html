@@ -88,6 +88,28 @@ body.menude :is(#nisan,#skor,#bar,#durum,#haber,#kan,#yonok,#cik,.b){display:non
 #olum p{font-size:24px}
 @keyframes olduyazi{from{opacity:0;translate:0 -30px;scale:1.25}to{opacity:1;translate:0 0;scale:1}}
 .olu #nisan,.olu #yonok{display:none}
+#sure{left:50%;top:10px;transform:translateX(-50%);font:400 30px "Russo One",Impact,sans-serif}
+#giris,#sonuc{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;text-align:center}
+#giris{justify-content:space-between;padding:8vh 16px 10vh;pointer-events:none;text-shadow:0 3px 8px #000;box-shadow:inset 0 12vh 0 #000c,inset 0 -12vh 0 #000c}
+#girisad,#sayim{font-family:"Russo One",Impact,sans-serif}
+#girisad{font-size:28px;transform:skewX(-8deg)}
+#sayim{font-size:clamp(70px,18vw,150px);color:#ffd21f}
+.vur{animation:vur .9s ease-out both}
+@keyframes vur{from{opacity:0;scale:2}30%{opacity:1;scale:1}to{opacity:.6;scale:.85}}
+#isik{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#isik.yan{animation:isik .8s ease-out}
+@keyframes isik{from{opacity:.75}to{opacity:0}}
+#sonuc{z-index:5;background:#050507f2;justify-content:safe center;gap:22px;overflow-y:auto;touch-action:pan-y;padding:16px}
+#sira{display:grid;gap:10px;width:min(420px,90vw)}
+#sira div{display:flex;justify-content:space-between;padding:14px 22px;background:#23252d;border-radius:6px;transform:skewX(-8deg);font:400 20px "Russo One",Impact,sans-serif;animation:gir .5s ease-out both}
+#sira div:first-child{background:linear-gradient(#ffd21f,#ff9f00);color:#1b1b1b}
+#panel{display:none;flex-direction:column;align-items:center;gap:16px;width:min(720px,94vw);margin-bottom:auto;animation:gir .4s ease-out}
+.iki{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;width:100%}
+.kutu{flex:1 1 260px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px;background:#16181f;border:2px solid #fff2;border-radius:10px}
+.kutu h3{font:400 22px "Russo One",Impact,sans-serif;text-transform:uppercase}
+.kod{font:400 56px "Russo One",Impact,sans-serif;letter-spacing:.2em;color:#ffd21f}
+#panel input,#panel select{font:inherit;padding:10px;border-radius:8px;width:100%;text-align:center}
+.yesil{background:#22a84a;color:#fff}.kirmizi{background:#d92d20;color:#fff}
 </style>
 </head>
 <body class="menude">
@@ -101,15 +123,19 @@ body.menude :is(#nisan,#skor,#bar,#durum,#haber,#kan,#yonok,#cik,.b){display:non
 <button class="gri" id="tam">Tam ekran</button>
 <div id="rehber"><p id="rehberyazi"></p><button class="gri" id="kapat">Tamam</button></div>
 <div id="olum"><h2>ÖLDÜN</h2><p id="sayac"></p></div>
+<div class="u" id="sure"></div>
+<div id="giris"><p id="girisad"></p><h2 id="sayim"></h2></div>
+<div id="isik"></div>
+<div id="sonuc"><div class="logo">Maç <span>Bitti</span></div><div id="sira"></div><button class="d" id="don">Ana menü</button></div>
 <div id="menu">
   <div class="logo">Big<span>Arena</span></div>
   <button class="d" id="oyna">Oyna</button>
+  <div id="panel"></div>
   <div id="mod">
     <input id="ad" placeholder="Adın" maxlength="14">
-    <input id="oda" placeholder="Online oda adı (boş: genel)" maxlength="20">
     <div class="kartlar">
-      <button class="d kart" id="online"><span lang="en">Online</span> Oyna<small>Arkadaşlarınla aynı odada</small></button>
-      <button class="d kart mavi" id="tek">Kendin Oyna<small>5 rakipli antrenman</small></button>
+      <button class="d kart" id="hizli">Hızlı Oyna<small>6 kişilik maç, 3 dakika</small></button>
+      <button class="d kart mavi" id="arkadas">Arkadaşlarınla Oyna<small>4 haneli kodla</small></button>
     </div>
     <p id="not">PC: WASD, fare, boşluk, 1-6 veya tekerlek silah, sağ tık zoom, R doldur, G el bombası<br>iPad: sol taraf yürü, sağ taraf bak</p>
     <button class="d gri" id="ekle" style="display:none">Ana ekrana ekle</button>
@@ -422,7 +448,8 @@ function dirilt() {
   sahne.remove(benOlu.g); benOlu = null;
   can = 100; bombaSayi = 3; dolum = 0; egim = 0; doluMermi();
   Object.assign(oyuncu, { x: d.x, y: 0, z: d.z, vy: 0 });
-  olumKapat();
+  olumKapat(); dogusum = 0;
+  const isik = $("isik"); isik.classList.remove("yan"); void isik.offsetWidth; isik.classList.add("yan");
 }
 function olumKapat() { $("olum").style.display = "none"; document.body.classList.remove("olu"); }
 function olumKamerasi(dt) {
@@ -438,6 +465,42 @@ function olumKamerasi(dt) {
   kam.position.copy(yer); kam.lookAt(hedef);
   $("sayac").textContent = `Respawn olmaya : ${Math.max(1, Math.ceil(OLUM_SURE - o.t))} sn.`;
   if (o.t >= OLUM_SURE) dirilt();
+}
+// Maç akışı: açılış sahnesi, süre, sonuç tablosu
+const MAC_SURE = 180;
+let giris = null, mac = null, dogusum = 1, sonGosterilen = "";
+function macBaslat(sure) {
+  const herkes = [...digerleri.keys()].sort(() => Math.random() - .5);
+  if (herkes[0] === sonGosterilen) herkes.push(herkes.shift());
+  sonGosterilen = herkes[0];
+  giris = { t: 0, sira: herkes.slice(0, 3), sayi: 0 }; mac = { kalan: sure || MAC_SURE };
+  $("giris").style.display = "flex";
+}
+function girisKamerasi(dt) {
+  giris.t += dt;
+  const no = Math.min(2, Math.floor(giris.t / (5 / 3))), o = digerleri.get(giris.sira[no]);
+  if (o) {
+    const p = o.g.position, ic = giris.t - no * 5 / 3, aci = o.g.rotation.y + Math.PI - .6 + ic * .45;
+    kam.position.set(p.x + Math.sin(aci) * (3.4 - ic * .4), p.y + 1.7, p.z + Math.cos(aci) * (3.4 - ic * .4));
+    kam.lookAt(p.x, p.y + 1, p.z);
+    $("girisad").textContent = o.ad;
+  }
+  const sayi = Math.max(1, Math.ceil(5 - giris.t));
+  if (sayi !== giris.sayi) {
+    giris.sayi = sayi; const e = $("sayim"); e.textContent = sayi;
+    e.classList.remove("vur"); void e.offsetWidth; e.classList.add("vur"); ses(600, .15, .08);
+  }
+  if (giris.t >= 5) { giris = null; $("giris").style.display = "none"; dogusum = 0; }
+}
+function macBitir() {
+  const liste = [["Sen", benSkor], ...[...digerleri.values()].map(o => [o.ad, o])].sort((a, b) => b[1].k - a[1].k || a[1].d - b[1].d);
+  $("sira").replaceChildren(...liste.slice(0, 3).map(([ad, o], i) => {
+    const satir = document.createElement("div"), a = document.createElement("span"), b = document.createElement("span");
+    a.textContent = `${["🥇", "🥈", "🥉"][i]} ${ad}`; b.textContent = `${o.k} kill`;
+    satir.style.animationDelay = i * .15 + "s"; satir.append(a, b); return satir;
+  }));
+  $("sonuc").style.display = "flex";
+  document.exitPointerLock?.(); ws.close(); ekran(false);
 }
 function ekle(o) {
   if (o.id === benim) { Object.assign(oyuncu, { x: o.x, y: 0, z: o.z }); return; }
@@ -519,6 +582,7 @@ function sahteOda() {
   let paket = 0, koruma = 2;
   let bombaYeri;
   const oda = {
+    adamlar, ben,
     readyState: 1,
     yolla(m) { this.onmessage({ data: JSON.stringify(m) }); },
     basla() { this.yolla({ t: "merhaba", id: ben.id, liste: [ben, ...adamlar] }); },
@@ -551,7 +615,7 @@ function sahteOda() {
         if (b.olu > 0) { b.olu -= dt; continue; }
         // Hedef: görebildiği en yakın canlı (oyuncu ya da başka bot)
         const uzak = a => Math.hypot(a.x - b.x, a.z - b.z) * (a.id === b.av ? .7 : 1);
-        const adaylar = [...(ben.olu > 0 ? [] : [ben]), ...adamlar.filter(a => a !== b && !(a.olu > 0))].sort((p, q) => uzak(p) - uzak(q));
+        const adaylar = [...(ben.olu > 0 ? [] : [ben]), ...adamlar.filter(a => a !== b && !(a.olu > 0)), ...(this.insanlar?.() || []).filter(a => !a.olu)].sort((p, q) => uzak(p) - uzak(q));
         const gorulen = adaylar.find(a => uzak(a) < 45 && goruyor(b, a));
         if (gorulen?.id !== b.av) { b.av = gorulen?.id; b.gordu = 0; }
         const av = gorulen || adaylar[0];
@@ -595,7 +659,7 @@ function sahteOda() {
         if (b.atis <= 0 && b.gordu > .6 && (av !== ben || koruma <= 0)) {
           b.atis = rast(.8, 1.6);
           const isabet = Math.random() < Math.max(.15, .6 - u * .01);
-          izMermi(b, av, !isabet);
+          izMermi(b, av, !isabet); this.izGonder?.(b, av);
           if (Math.hypot(b.x - ben.x, b.z - ben.z) < 25) ses(420, .09, .03);
           if (isabet) this.vurus(av, b, av === ben ? 8 : 12);
         }
@@ -622,12 +686,87 @@ function sahteOda() {
   };
   return oda;
 }
-function baglan(tek) {
-  const q = new URLSearchParams({ ad: $("ad").value || "Oyuncu", oda: $("oda").value.trim() || "genel" });
-  ws = tek ? sahteOda() : new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?${q}`);
+let beyin = null;
+function beyinKur(botlar) {
+  const b = sahteOda(), gonder = m => ws.readyState === 1 && ws.send(JSON.stringify(m)), soket = ws;
+  b.adamlar.splice(0, b.adamlar.length, ...botlar.map(o => ({ ...o, bot: true, vy: 0, olu: 0, hedef: [o.x, o.z], atis: rast(2, 3), gordu: 0, yan: 1, kac: 0, dusun: 0 })));
+  b.ben.id = benim;
+  b.yolla = m => { if (m.t === "m") { gonder({ ...m, bot: m.id }); soket.onmessage({ data: JSON.stringify(m) }); } };
+  b.vurus = (h, v) => gonder({ t: "vur", bot: v.id, h: h.id, w: 6 });
+  b.izGonder = (a, h) => gonder({ t: "iz", a: [a.x, a.y + 1, a.z], b: [h.x, h.y + 1, h.z] });
+  b.insanlar = () => [...digerleri].filter(([id]) => !b.adamlar.some(a => a.id === id))
+    .map(([id, o]) => ({ id, x: o.g.position.x, y: o.g.position.y, z: o.g.position.z, olu: !!o.olu }));
+  beyin = b;
+  soket.guncelle = dt => { Object.assign(b.ben, { x: oyuncu.x, y: oyuncu.y, z: oyuncu.z, olu: benOlu ? 1 : 0 }); b.guncelle(dt); };
+}
+function panel(html) {
+  $("mod").style.display = "none"; $("oyna").style.display = "none";
+  $("menu").classList.add("siyah"); $("panel").style.display = "flex"; $("panel").innerHTML = html;
+}
+const tikla = (id, fn) => $(id).onclick = fn;
+function iptal() { const eski = ws; ws = null; eski?.close(); ekran(true); }
+function baglanti(ilk) {
+  sesK ||= new (window.AudioContext || window.webkitAudioContext)(); sesK.resume();
+  if (ws && ws.readyState < 2) return;
+  baglan({ ...ilk, ad: $("ad").value || "Oyuncu" });
+}
+function arkadasEkrani(uyari = "") {
+  panel(`<div class="iki"><div class="kutu"><h3>Odaya katıl</h3><input id="kodgir" inputmode="numeric" maxlength="4" placeholder="4 haneli kod"><button class="d" id="katil">Katıl</button><p id="uyari"></p></div>
+    <div class="kutu"><h3>Oda oluştur</h3><p>Ayarları seç, kodu arkadaşlarına gönder.</p><button class="d mavi" id="olustur">Oda oluştur</button></div></div><button class="d gri" id="p_geri">Geri</button>`);
+  $("uyari").textContent = uyari;
+  tikla("katil", () => baglanti({ t: "katil", kod: $("kodgir").value.trim() }));
+  tikla("olustur", ayarEkrani); tikla("p_geri", () => ekran(true));
+}
+function ayarEkrani() {
+  panel(`<div class="kutu" style="flex:0 0 auto;width:min(360px,100%)"><h3>Oda ayarları</h3>
+    <label>Kişi sayısı</label><select id="kisi">${[2,3,4,5,6,7,8].map(n => `<option${n === 6 ? " selected" : ""}>${n}</option>`).join("")}</select>
+    <label>Harita</label><select id="harita"><option>Arena</option></select>
+    <label>Süre</label><select id="msure"><option value="180">3 dakika</option><option value="300">5 dakika</option></select>
+    <button class="d yesil" id="kur">Oda oluştur</button></div><button class="d gri" id="p_geri">Geri</button>`);
+  tikla("kur", () => baglanti({ t: "kur", kisi: +$("kisi").value, sure: +$("msure").value }));
+  tikla("p_geri", () => arkadasEkrani());
+}
+function lobiEkrani(m) {
+  panel(`<div class="iki"><div class="kutu"><h3>Oda kodu</h3><div class="kod">${+m.kod}</div><p>Harita: Arena<br>Kişi sayısı: ${+m.ayar.kisi}<br>Süre: ${m.ayar.sure / 60} dakika</p></div>
+    <div class="kutu"><h3>Oyuncular ${m.liste.length}/${+m.ayar.kisi}</h3><div id="adlar"></div></div></div>
+    <div class="iki" id="dugmeler"><button class="d kirmizi" id="p_iptal">İptal et</button>${m.sahip ? '<button class="d yesil" id="p_basla">Başlat</button>' : ""}</div>`);
+  $("adlar").replaceChildren(...m.liste.map(ad => { const p = document.createElement("p"); p.textContent = ad; return p; }));
+  tikla("p_iptal", iptal);
+  if (!m.sahip) return;
+  const basla = bot => ws.send(JSON.stringify({ t: "basla", bot }));
+  tikla("p_basla", () => {
+    if (m.liste.length >= m.ayar.kisi) return basla(false);
+    $("dugmeler").innerHTML = '<p style="width:100%">Geri kalan oyuncular botlar ile doldurulsun mu?</p><button class="d yesil" id="evet">Evet</button><button class="d kirmizi" id="hayir">Hayır</button>';
+    tikla("evet", () => basla(true)); tikla("hayir", () => basla(false));
+  });
+}
+let kuyrukSaat;
+function kuyrukEkrani(m) {
+  clearInterval(kuyrukSaat);
+  panel('<div class="kutu" style="flex:0 0 auto;width:min(360px,100%)"><h3>Oyuncu aranıyor</h3><div class="kod" id="ksure"></div><p id="ksayi"></p></div><button class="d kirmizi" id="p_iptal">İptal</button>');
+  const bitis = Date.now() + m.kalan, yaz = () => { const e = $("ksure"); if (e) e.textContent = Math.max(0, Math.ceil((bitis - Date.now()) / 1000)); };
+  yaz(); kuyrukSaat = setInterval(yaz, 250);
+  $("ksayi").textContent = `${m.n} / 6 oyuncu`; tikla("p_iptal", iptal);
+}
+let hataMesaji = "";
+function lobiMesaj(m) {
+  if (m.t === "lobi") lobiEkrani(m);
+  else if (m.t === "kuyrukta") kuyrukEkrani(m);
+  else if (m.t === "hata") { hataMesaji = m.m; arkadasEkrani(m.m); }
+  else if (m.t === "sahip") beyinKur(m.botlar);
+  else return false;
+  return true;
+}
+function baglan(ilk) {
+  hataMesaji = "";
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  const soket = ws;
+  ws.onopen = () => ws.send(JSON.stringify(ilk));
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.t === "merhaba") { benim = m.id; m.liste.forEach(ekle); $("menu").style.display = "none"; cizer.domElement.animate?.([{ opacity: 0 }, { opacity: 1 }], 500); }
+    if (soket !== ws || lobiMesaj(m)) return;
+    if (m.t === "merhaba") { benim = m.id; m.liste.forEach(ekle); $("menu").style.display = "none"; cizer.domElement.animate?.([{ opacity: 0 }, { opacity: 1 }], 500); clearInterval(kuyrukSaat); if (m.botlar) beyinKur(m.botlar); macBaslat(m.sure); }
+    
     if (m.t === "dolu") $("not").textContent = "Oda dolu, başka bir oda adı yaz.";
     if (m.t === "geldi") { ekle(m.o); haber(m.o.ad + " katıldı"); }
     if (m.t === "m") { const o = digerleri.get(m.id); if (o) { o.iz.push({ t: performance.now(), x: m.x, y: m.y, z: m.z }); if (o.iz.length > 12) o.iz.shift(); o.donus = m.r; } }
@@ -639,6 +778,8 @@ function baglan(tek) {
     if (m.t === "bomba") bombaEkle(m.p, m.v, m.id);
     if (m.t === "patla") patlat(m);
     if (m.t === "oldu") {
+      const bot = beyin?.adamlar.find(a => a.id === m.h.id);
+      if (bot) Object.assign(bot, { x: m.h.x, y: 0, z: m.h.z, vy: 0, gordu: 0, olu: OLUM_SURE });
       haber(`${m.v.ad} → ${m.h.ad}${m.bas ? " (kafadan)" : ""}`);
       if (m.h.id === benim) hasarGoster(can, m.v.id);
       for (const o of [m.h, m.v]) if (o.id === benim) benSkor = { k: o.k, d: o.d }; else skorYaz(o);
@@ -649,27 +790,27 @@ function baglan(tek) {
     if (m.t !== "m") tablo();
   };
   ws.onclose = () => {
+    if (soket !== ws) return;
+    beyin = null; clearInterval(kuyrukSaat);
     digerleri.forEach(o => sahne.remove(o.g)); digerleri.clear();
+    if (hataMesaji) setTimeout(() => arkadasEkrani(hataMesaji));
+    giris = mac = null; dogusum = 1; $("giris").style.display = "none"; $("sure").textContent = "";
     if (benOlu) { sahne.remove(benOlu.g); benOlu = null; olumKapat(); }
     benim = null; zumla(false); ates = false; can = 100; bombaSayi = 3; doluMermi(); benSkor = { k: 0, d: 0 };
     ucanlar.forEach(b => sahne.remove(b.m)); ucanlar.length = 0; $("menu").style.display = "flex";
   };
-  ws.basla?.();
-}
-function baslat(tek) {
-  sesK ||= new (window.AudioContext || window.webkitAudioContext)(); sesK.resume();
-  if (!ws || ws.readyState === 3) baglan(tek);
-  if (!dokunmatik) cizer.domElement.requestPointerLock?.();
 }
 function ekran(mod) {
+  $("panel").style.display = "none";
   $("menu").classList.toggle("siyah", mod);
   $("mod").style.display = mod ? "grid" : "none";
   $("oyna").style.display = mod ? "none" : "";
 }
 $("oyna").onclick = () => ekran(true);
 $("geri").onclick = () => ekran(false);
-$("online").onclick = () => baslat(false);
-$("tek").onclick = () => baslat(true);
+$("hizli").onclick = () => baglanti({ t: "kuyruk" });
+$("arkadas").onclick = () => arkadasEkrani();
+$("don").onclick = () => $("sonuc").style.display = "none";
 $("cik").onclick = () => ws?.close();
 function degistir(i) { zumla(false); silah = i; dolum = 0; modeller.forEach((m, j) => m.visible = j === i);
   yuvalar.forEach((y, j) => y.b.classList.toggle("sec", j === i)); $("zum").classList.toggle("gizli", i !== 3); }
@@ -832,9 +973,9 @@ function dongu(t) {
   const dt = Math.min((t - once) / 1000, .05); once = t;
   document.body.classList.toggle("menude", !benim);
   vitrin.visible = !benim;
-  modeller[silah].visible = !!benim && !zum && !benOlu;
+  modeller[silah].visible = !!benim && !zum && !benOlu && !giris && dogusum > .7;
   if (benim) {
-    if (!benOlu) {
+    if (!benOlu && !giris) {
     let ileri = (tus.KeyW ? 1 : 0) - (tus.KeyS ? 1 : 0) - (joy ? joy.dy : 0);
     let yana = (tus.KeyD ? 1 : 0) - (tus.KeyA ? 1 : 0) + (joy ? joy.dx : 0);
     const n = Math.max(1, Math.hypot(ileri, yana)), hiz = (silah === 2 ? 5 : silah === 4 ? 8.5 : 7) * dt / n;
@@ -848,7 +989,7 @@ function dongu(t) {
     if (dolum && t > dolum) { mermi[silah] = SILAH[silah].sarjor; dolum = 0; }
     if (ates) sik(t);
     }
-    ws.guncelle?.(dt);
+    if (!giris) ws.guncelle?.(dt);
     bombaYurut(dt);
     mermiYurut(dt);
     kaliteAyarla(dt);
@@ -858,8 +999,9 @@ function dongu(t) {
         o.olu.t += dt;
         if (o.olu.t < OLUM_SURE) return yikil(o.g, o.olu.t, o.olu.y);
         o.g.rotation.x = 0; o.g.position.set(o.olu.x, 0, o.olu.z); o.etiket.visible = true;
-        o.iskelet.x = o.olu.x; o.iskelet.z = o.olu.z; o.olu = null; o.iz = [];
+        o.dogus = 0; o.iskelet.x = o.olu.x; o.iskelet.z = o.olu.z; o.olu = null; o.iz = [];
       }
+      if (o.dogus < 1) { o.dogus = Math.min(1, o.dogus + dt / .5); o.g.scale.setScalar(1 - Math.pow(1 - o.dogus, 3)); } // büyüyerek doğar
       const iz = o.iz;
       while (iz.length > 2 && iz[1].t < an) iz.shift();
       let yol = 0;
@@ -880,10 +1022,22 @@ function dongu(t) {
     yuvalar[5].yazi.textContent = "6  x" + bombaSayi;
   }
   modeller[silah].position.z += (-.6 - modeller[silah].position.z) * .2;
-  if (benOlu) olumKamerasi(dt);
+  if (mac && !giris) {
+    mac.kalan -= dt;
+    if (mac.kalan <= 0) macBitir();
+  }
+  const kalan = mac ? Math.max(0, Math.ceil(mac.kalan)) : 0;
+  $("sure").textContent = mac ? `${Math.floor(kalan / 60)}:${String(kalan % 60).padStart(2, "0")}` : "";
+  if (giris) girisKamerasi(dt);
+  else if (benOlu) olumKamerasi(dt);
   else if (benim) {
     kam.position.set(oyuncu.x, oyuncu.y + 1.4, oyuncu.z);
     kam.rotation.set(egim, yon, 0);
+    if (dogusum < 1) { // yukarıdan süzülerek doğ
+      dogusum = Math.min(1, dogusum + dt / .9);
+      const kalanYol = Math.pow(1 - dogusum, 3);
+      kam.position.y += kalanYol * 4; kam.rotation.set(egim - kalanYol * 1.1, yon, 0);
+    }
   } else {
     const a = t * .00025; // bir tur yaklaşık 25 saniye
     kam.position.set(vitrin.position.x + Math.sin(a) * 3.2, 1.9, vitrin.position.z + Math.cos(a) * 3.2);
