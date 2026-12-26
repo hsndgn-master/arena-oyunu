@@ -20,6 +20,8 @@ export default {
 
 const SILAH = [[34,150],[14,50],[9,30],[90,700],[55,300],[110,0],[10,500]].map(([hasar, ara]) => ({ hasar, ara }));
 const DOGUS = [[-25,-25],[25,25],[-25,25],[25,-25],[0,22],[0,-22],[-25,0],[25,0]];
+const DOGUS_ADA = [[0,30],[0,-30],[28,0],[-26,4],[9,9],[-9,9],[11,-16],[-8,-34]];
+const dogus = (oda, i) => (oda.ayar.harita === "ada" ? DOGUS_ADA : DOGUS)[i % 8];
 const BOTLAR = ["Jack","Roxanne","Jane","Clever","Oliver","Emma","Liam","Mia"];
 const yolla = (o, m) => { try { o.ws?.send(JSON.stringify(m)); } catch {} };
 const yay = (oda, m, haric) => oda.p.forEach(o => { if (o.id !== haric) yolla(o, m); });
@@ -37,10 +39,10 @@ export class Oda {
     if (this.kuyruk === oda) this.kuyruk = null;
     oda.basladi = true;
     for (let i = 0; bot && oda.p.size < oda.ayar.kisi; i++) { const b = oyuncu(BOTLAR[i], null); oda.p.set(b.id, b); }
-    [...oda.p.values()].forEach((o, i) => [o.x, o.z] = DOGUS[i % 8]);
+    [...oda.p.values()].forEach((o, i) => [o.x, o.z] = dogus(oda, i));
     const koru = Date.now() + 5000; oda.p.forEach(o => o.olu = koru);
     const liste = [...oda.p.values()].map(bilgi), botlar = [...oda.p.values()].filter(o => !o.ws).map(bilgi);
-    insanlar(oda).forEach(o => yolla(o, { t: "merhaba", id: o.id, liste, sure: oda.ayar.sure, botlar: o.id === oda.sahip ? botlar : null }));
+    insanlar(oda).forEach(o => yolla(o, { t: "merhaba", harita: oda.ayar.harita, id: o.id, liste, sure: oda.ayar.sure, botlar: o.id === oda.sahip ? botlar : null }));
   }
 
   hasar(oda, h, v, miktar, bas) {
@@ -49,7 +51,7 @@ export class Oda {
     if (h.can > 0) return yay(oda, { t: "can", id: h.id, can: h.can, kim: v.id });
     if (v !== h) v.k++;
     h.d++; h.can = 100; h.olu = Date.now() + 4000;
-    [h.x, h.z] = DOGUS[Math.floor(Math.random() * 8)]; h.y = 0;
+    [h.x, h.z] = dogus(oda, Math.floor(Math.random() * 8)); h.y = 0;
     yay(oda, { t: "oldu", h: bilgi(h), v: bilgi(v), bas });
   }
 
@@ -72,11 +74,11 @@ export class Oda {
     o.koz = [0, 1, 2].map(i => Math.min(10, Math.max(0, m.koz?.[i] | 0)));
     let oda;
     if (m.t === "kuyruk") {
-      oda = this.kuyruk ||= yeniOda(null, { kisi: 6, sure: 180, harita: "Arena" });
+      oda = this.kuyruk ||= yeniOda(null, { kisi: 6, sure: 180, harita: Math.random() < .5 ? "ada" : "klasik" });
     } else if (m.t === "kur") {
       let kod;
       do kod = String(1000 + Math.floor(Math.random() * 9000)); while (this.odalar.has(kod));
-      oda = yeniOda(kod, { kisi: Math.min(8, Math.max(2, m.kisi | 0)), sure: m.sure === 300 ? 300 : 180, harita: "Arena" });
+      oda = yeniOda(kod, { kisi: Math.min(8, Math.max(2, m.kisi | 0)), sure: m.sure === 300 ? 300 : 180, harita: m.harita === "ada" ? "ada" : "klasik" });
       this.odalar.set(kod, oda);
     } else if (m.t === "katil") {
       oda = this.odalar.get(String(m.kod));

@@ -490,7 +490,7 @@ const OLUM_SURE = 4;
 let benOlu = null;
 // Beden 0,6 saniyede sırt üstü yere serilir
 function yikil(g, t, y0) {
-  const k = Math.min(1, t / .6), e = k * k, yer = zemin(g.position.x, g.position.z);
+  const k = Math.min(1, t / .6), e = k * k, yer = zemin(g.position.x, g.position.z, y0);
   g.rotation.x = e * Math.PI / 2;
   g.position.y = y0 + (yer + .22 - y0) * e;
 }
@@ -697,7 +697,7 @@ function sahteOda() {
           mx = (dx * ileri - dz * b.yan) / u; mz = (dz * ileri + dx * b.yan) / u;
         } else {
           let hx = b.hedef[0] - b.x, hz = b.hedef[1] - b.z;
-          if (Math.hypot(hx, hz) < 1) b.hedef = Math.random() < .5 ? [av.x, av.z] : [rast(-26, 26), rast(-26, 26)];
+          if (Math.hypot(hx, hz) < 1) b.hedef = Math.random() < .5 ? [av.x, av.z] : [rast(-YARI, YARI), rast(-YARI, YARI)];
           const h = Math.hypot(hx, hz) || 1; mx = hx / h; mz = hz / h;
         }
         b.mx = (b.mx || 0) + (mx - (b.mx || 0)) * Math.min(1, dt * 7);
@@ -713,12 +713,12 @@ function sahteOda() {
         const ek = b.atil > 0 ? 17 * dt : 0;
         const x = b.x + mx * hiz + (b.ax || 0) * ek, z = b.z + mz * hiz + (b.az || 0) * ek;
         let takildi = false;
-        if (zemin(x, b.z) <= b.y + .1) b.x = x; else takildi = true;
-        if (zemin(b.x, z) <= b.y + .1) b.z = z; else takildi = true;
-        if (takildi) { b.yan *= -1; b.hedef = [rast(-26, 26), rast(-26, 26)]; }
+        if (zemin(x, b.z, b.y) <= b.y + .1) b.x = x; else takildi = true;
+        if (zemin(b.x, z, b.y) <= b.y + .1) b.z = z; else takildi = true;
+        if (takildi) { b.yan *= -1; b.hedef = [rast(-YARI, YARI), rast(-YARI, YARI)]; }
         if (b.vy === 0 && Math.random() < dt * (takildi ? 3 : .35)) b.vy = 7;
         b.vy -= 18 * dt; b.y += b.vy * dt;
-        const yer = zemin(b.x, b.z);
+        const yer = zemin(b.x, b.z, b.y);
         if (b.y <= yer) { b.y = yer; b.vy = 0; }
         b.r = gor ? Math.atan2(-dx, -dz) : Math.atan2(-mx, -mz);
         // Ateş: tepki süresi var, her mermi isabet etmez
@@ -787,14 +787,14 @@ function arkadasEkrani(uyari = "") {
 function ayarEkrani() {
   panel(`<div class="kutu" style="flex:0 0 auto;width:min(360px,100%)"><h3>Oda ayarları</h3>
     <label>Kişi sayısı</label><select id="kisi">${[2,3,4,5,6,7,8].map(n => `<option${n === 6 ? " selected" : ""}>${n}</option>`).join("")}</select>
-    <label>Harita</label><select id="harita"><option>Arena</option></select>
+    <label>Harita</label><select id="harita"><option value="klasik">Classic</option><option value="ada">Ada</option></select>
     <label>Süre</label><select id="msure"><option value="180">3 dakika</option><option value="300">5 dakika</option></select>
     <button class="d yesil" id="kur">Oda oluştur</button></div><button class="d gri" id="p_geri">Geri</button>`);
-  tikla("kur", () => baglanti({ t: "kur", kisi: +$("kisi").value, sure: +$("msure").value }));
+  tikla("kur", () => baglanti({ t: "kur", harita: $("harita").value, kisi: +$("kisi").value, sure: +$("msure").value }));
   tikla("p_geri", () => arkadasEkrani());
 }
 function lobiEkrani(m) {
-  panel(`<div class="iki"><div class="kutu"><h3>Oda kodu</h3><div class="kod">${+m.kod}</div><p>Harita: Arena<br>Kişi sayısı: ${+m.ayar.kisi}<br>Süre: ${m.ayar.sure / 60} dakika</p></div>
+  panel(`<div class="iki"><div class="kutu"><h3>Oda kodu</h3><div class="kod">${+m.kod}</div><p>Harita: ${m.ayar.harita === "ada" ? "Ada" : "Classic"}<br>Kişi sayısı: ${+m.ayar.kisi}<br>Süre: ${m.ayar.sure / 60} dakika</p></div>
     <div class="kutu"><h3>Oyuncular ${m.liste.length}/${+m.ayar.kisi}</h3><div id="adlar"></div></div></div>
     <div class="iki" id="dugmeler"><button class="d kirmizi" id="p_iptal">İptal et</button>${m.sahip ? '<button class="d yesil" id="p_basla">Başlat</button>' : ""}</div>`);
   $("adlar").replaceChildren(...m.liste.map(ad => { const p = document.createElement("p"); p.textContent = ad; return p; }));
@@ -832,7 +832,7 @@ function baglan(ilk) {
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (soket !== ws || lobiMesaj(m)) return;
-    if (m.t === "merhaba") { benim = m.id; m.liste.forEach(ekle); $("menu").style.display = "none"; cizer.domElement.animate?.([{ opacity: 0 }, { opacity: 1 }], 500); clearInterval(kuyrukSaat); if (m.botlar) beyinKur(m.botlar); macBaslat(m.sure); }
+    if (m.t === "merhaba") { haritaSec(m.harita); benim = m.id; m.liste.forEach(ekle); $("menu").style.display = "none"; cizer.domElement.animate?.([{ opacity: 0 }, { opacity: 1 }], 500); clearInterval(kuyrukSaat); if (m.botlar) beyinKur(m.botlar); macBaslat(m.sure); }
     
     if (m.t === "dolu") $("not").textContent = "Oda dolu, başka bir oda adı yaz.";
     if (m.t === "geldi") { ekle(m.o); haber(m.o.ad + " katıldı"); }
@@ -859,7 +859,7 @@ function baglan(ilk) {
   };
   ws.onclose = () => {
     if (soket !== ws) return;
-    beyin = null; clearInterval(kuyrukSaat); ekran();
+    beyin = null; clearInterval(kuyrukSaat); ekran(); setTimeout(() => !benim && haritaSec(oku("harita", "ada")));
     digerleri.forEach(o => sahne.remove(o.g)); digerleri.clear();
     if (hataMesaji) setTimeout(() => arkadasEkrani(hataMesaji));
     giris = mac = null; dogusum = 1; $("giris").style.display = "none"; $("sure").textContent = "";
@@ -935,7 +935,7 @@ function bombaYurut(dt) {
   for (let i = ucanlar.length - 1; i >= 0; i--) {
     const b = ucanlar[i], p = b.m.position, v = b.v, ex = p.x, ez = p.z, ey = p.y;
     v[1] -= 18 * dt; p.x += v[0] * dt; p.y += v[1] * dt; p.z += v[2] * dt;
-    const yer = zemin(p.x, p.z) + .16;
+    const yer = zemin(p.x, p.z, p.y - .16) + .16;
     if (p.y < yer) {
       if (ey >= yer - .2) { p.y = yer; v[1] *= -.4; v[0] *= .8; v[2] *= .8; }
       else { p.x = ex; p.z = ez; v[0] *= -.4; v[2] *= -.4; }
@@ -1018,7 +1018,11 @@ $("kapat").onclick = () => $("rehber").style.display = "none";
 oncontextmenu = e => e.preventDefault();
 
 // Verilen noktadaki en yüksek kutunun yüksekliği
-const zemin = (x, z) => Math.max(0, ...HARITA.filter(([a, b, g, d]) => Math.abs(x - a) < g / 2 + .4 && Math.abs(z - b) < d / 2 + .4).map(k => k[4]));
+const zemin = (x, z, y = 0) => { // y'den yüksekte başlayan çatılar yok sayılır
+  let t = 0;
+  for (const k of HARITA) if (k[4] > t && Math.abs(x - k[0]) < k[2] / 2 + .4 && Math.abs(z - k[1]) < k[3] / 2 + .4 && (k[5] || 0) < y + 1.4) t = k[4];
+  return t;
+};
 let once = 0, sonGonder = 0;
 // Menüde bekleyen karakter
 ekle({ id: "0001menu", ad: "", x: 0, y: 0, z: 16, r: 0 });
@@ -1046,11 +1050,11 @@ function dongu(t) {
     const n = Math.max(1, Math.hypot(ileri, yana)), hiz = (silah === 2 ? 5 : silah === 4 ? 8.5 : 7) * dt / n;
     const x = oyuncu.x + (-Math.sin(yon) * ileri + Math.cos(yon) * yana) * hiz;
     const z = oyuncu.z + (-Math.cos(yon) * ileri - Math.sin(yon) * yana) * hiz;
-    if (zemin(x, oyuncu.z) <= oyuncu.y + .1) oyuncu.x = x;
-    if (zemin(oyuncu.x, z) <= oyuncu.y + .1) oyuncu.z = z;
+    if (zemin(x, oyuncu.z, oyuncu.y) <= oyuncu.y + .1) oyuncu.x = x;
+    if (zemin(oyuncu.x, z, oyuncu.y) <= oyuncu.y + .1) oyuncu.z = z;
     dashYurut(dt);
     oyuncu.vy -= 18 * dt; oyuncu.y += oyuncu.vy * dt;
-    const yer = zemin(oyuncu.x, oyuncu.z);
+    const yer = zemin(oyuncu.x, oyuncu.z, oyuncu.y);
     if (oyuncu.y <= yer) { oyuncu.y = yer; oyuncu.vy = 0; }
     if (dolum && t > dolum) { mermi[silah] = SILAH[silah].sarjor; dolum = 0; }
     if (ates) sik(t);
@@ -1078,7 +1082,7 @@ function dongu(t) {
       }
       const p = o.g.position, fark = (o.donus ?? o.g.rotation.y) - o.g.rotation.y;
       o.g.rotation.y += Math.atan2(Math.sin(fark), Math.cos(fark)) * Math.min(1, dt * 9); // en kısa yoldan dön
-      kos(o.iskelet, p.x, p.z, dt, p.y > zemin(p.x, p.z) + .06);
+      kos(o.iskelet, p.x, p.z, dt, p.y > zemin(p.x, p.z, p.y) + .06);
     });
     if (!benOlu && t - sonGonder > 66 && ws.readyState === 1) {
       sonGonder = t;
@@ -1353,8 +1357,8 @@ function dashYurut(dt) {
   if (dashSure > 0) {
     dashSure -= dt;
     const x = oyuncu.x + dashX * 20 * dt, z = oyuncu.z + dashZ * 20 * dt;
-    if (zemin(x, oyuncu.z) <= oyuncu.y + .1) oyuncu.x = x;
-    if (zemin(oyuncu.x, z) <= oyuncu.y + .1) oyuncu.z = z;
+    if (zemin(x, oyuncu.z, oyuncu.y) <= oyuncu.y + .1) oyuncu.x = x;
+    if (zemin(oyuncu.x, z, oyuncu.y) <= oyuncu.y + .1) oyuncu.z = z;
   }
   if (!zum) { // hız hissi
     const fov = dashSure > 0 ? 88 : 75;
@@ -1577,36 +1581,31 @@ giydir(vitrin, cuzdan.giyili);
 // ---- Menüde birinci şahıs gezinti ----
 let gezi = null;
 function geziBasla() {
-  const yonu = vitrin.rotation.y;
   gezi = { t: 0, x: vitrin.position.x, z: vitrin.position.z, y: 0, vy: 0, pos: kam.position.clone(), q: kam.quaternion.clone() };
-  yon = yonu; egim = 0; joy = bak = null;
+  yon = vitrin.rotation.y; egim = 0; joy = bak = null;
   for (const a in tus) tus[a] = false;
-  $("menu").style.display = "none"; $("gezicik").style.display = "block";
+  $("menu").classList.add("gezinti");
 }
-function geziBitir() {
-  gezi = null; joy = bak = null; document.exitPointerLock?.();
-  $("menu").style.display = "flex"; $("gezicik").style.display = "none";
-}
+function geziBitir() { gezi = null; joy = bak = null; document.exitPointerLock?.(); $("menu").classList.remove("gezinti"); }
 function geziYurut(dt) {
+  if (benim || $("menu").classList.contains("siyah")) return geziBitir();
   const o = gezi; o.t = Math.min(1, o.t + dt / .9);
   const ileri = (tus.KeyW ? 1 : 0) - (tus.KeyS ? 1 : 0) - (joy ? joy.dy : 0);
   const yana = (tus.KeyD ? 1 : 0) - (tus.KeyA ? 1 : 0) + (joy ? joy.dx : 0);
   const hiz = 6 * dt / Math.max(1, Math.hypot(ileri, yana));
   const x = o.x + (-Math.sin(yon) * ileri + Math.cos(yon) * yana) * hiz, z = o.z + (-Math.cos(yon) * ileri - Math.sin(yon) * yana) * hiz;
-  if (zemin(x, o.z) <= o.y + .1) o.x = x;
-  if (zemin(o.x, z) <= o.y + .1) o.z = z;
+  if (zemin(x, o.z, o.y) <= o.y + .1) o.x = x;
+  if (zemin(o.x, z, o.y) <= o.y + .1) o.z = z;
   o.vy -= 18 * dt; o.y += o.vy * dt;
-  const yer = zemin(o.x, o.z); if (o.y <= yer) { o.y = yer; o.vy = 0; }
+  const yer = zemin(o.x, o.z, o.y); if (o.y <= yer) { o.y = yer; o.vy = 0; }
   const e = o.t * o.t * (3 - 2 * o.t); // yumuşak geçiş
   kam.rotation.set(egim, yon, 0);
   const hedefQ = kam.quaternion.clone();
   kam.quaternion.copy(o.q).slerp(hedefQ, e);
   kam.position.copy(o.pos).lerp(new THREE.Vector3(o.x, o.y + 1.4, o.z), e);
 }
-document.body.insertAdjacentHTML("beforeend", '<button class="d gri" id="gezicik">Menü</button>');
-$("gezicik").onclick = geziBitir;
 $("menu").addEventListener("pointerdown", e => {
-  if ((e.target === $("menu") || e.target === $("mod")) && !$("menu").classList.contains("siyah") && !benim) { e.preventDefault(); geziBasla(); }
+  if ((e.target === $("menu") || e.target === $("mod")) && !$("menu").classList.contains("siyah") && !benim && !gezi) { e.preventDefault(); geziBasla(); }
 });
 addEventListener("keydown", e => {
   if (!gezi) return;
@@ -1713,6 +1712,167 @@ cizer.render = (sh, c) => {
   }
   asilCiz(sh, c);
 };
+
+document.head.insertAdjacentHTML("beforeend", `<style>#menu.gezinti, #menu.gezinti #mod, #menu.gezinti .kartlar, #menu.gezinti > .logo { pointer-events: none }
+#menu.gezinti button { pointer-events: auto }
+#haritadugme { position: fixed; left: 12px; top: max(112px, calc(env(safe-area-inset-top) + 100px)); font-size: 15px; padding: 6px 14px }
+#menu.siyah > #haritadugme { display: none }</style>`);
+
+// ---- Ada haritası ----
+let YARI = 26, haritaAdi = "klasik", ada = null;
+const KLASIK = { nesne: sahne.children.filter(c => c.isMesh), kutu: [...HARITA], duvar: [...duvarlar] };
+function adaKur() {
+  let tohum = 7; // herkes aynı haritayı görsün diye sabit rastgelelik
+  const r = (a = 0, b = 1) => { tohum = (tohum * 16807) % 2147483647; return a + (b - a) * (tohum / 2147483647); };
+  const kova = new Map(), kutu_ = [], duvar = [], grup = new THREE.Group();
+  const koy = (geo, renk, x, y, z) => { geo.translate(x, y, z); if (!kova.has(renk)) kova.set(renk, []); kova.get(renk).push(geo.index ? geo.toNonIndexed() : geo); };
+  const carp = (x, y, z, w, h, d) => { // görünmez çarpışma kutusu
+    kutu_.push([x, z, w, d, y + h / 2, y - h / 2]);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d)); m.position.set(x, y, z); m.visible = false; m.updateMatrixWorld(); duvar.push(m);
+  };
+  const blok = (x, y, z, w, h, d, renk, kati = true) => { koy(new THREE.BoxGeometry(w, h, d), renk, x, y, z); if (kati) carp(x, y, z, w, h, d); };
+  const koni = (x, y, z, rr, h, renk, n = 6) => koy(new THREE.ConeGeometry(rr, h, n), renk, x, y, z);
+  const sil_ = (x, y, z, a, b, h, renk, n = 7) => koy(new THREE.CylinderGeometry(a, b, h, n), renk, x, y, z);
+  const tas = (x, z, b) => { koy(new THREE.DodecahedronGeometry(b), 0x8d8f94, x, b * .5, z); if (b > .7) carp(x, b * .6, z, b * 1.5, b * 1.2, b * 1.5); };
+  const DOGUMLAR = [[0,30],[0,-30],[28,0],[-26,4],[9,9],[-9,9],[11,-16],[-8,-34],[0,16]];
+  const bos = (x, z, p = 3) => DOGUMLAR.every(([a, b]) => Math.hypot(x - a, z - b) > p) && !kutu_.some(k => Math.abs(x - k[0]) < k[2] / 2 + 1 && Math.abs(z - k[1]) < k[3] / 2 + 1);
+
+  // Zemin, deniz, sınır
+  blok(0, -1.6, 0, 700, .2, 700, 0x2a8fd1, false); blok(0, -.55, 0, 128, 1, 128, 0xe9d9a0, false); blok(0, -.49, 0, 112, 1, 112, 0x6cbf4b, false);
+  for (const [x, z, w, d] of [[0, -55, 112, 1], [0, 55, 112, 1], [-55, 0, 1, 112], [55, 0, 1, 112]]) kutu_.push([x, z, w, d, 30, 0]);
+  // Yollar ve meydan
+  blok(0, .02, 0, 4, .03, 100, 0xcdb27a, false); blok(0, .025, 0, 90, .03, 4, 0xcdb27a, false); blok(0, .035, 3, 22, .03, 22, 0xb9b4a6, false);
+  // Çeşme
+  blok(0, .4, 0, 3.6, .8, 3.6, 0x9a9da3); sil_(0, 1.4, 0, .3, .45, 1.4, 0xb5b8be); sil_(0, .83, 0, 1.6, 1.6, .06, 0x4fc3f7, 14); sil_(0, 2.15, 0, .9, .4, .25, 0x9a9da3, 10);
+
+  // Evler: kapılı, pencereli, içi eşyalı
+  const ev = (x, z, w, d, renk, cati, yonK = 1) => {
+    const h = 3.2, t = .35, on = z + yonK * d / 2, arka = z - yonK * d / 2, yan = (w - 2.4) / 2;
+    blok(x, .05, z, w, .06, d, 0x9b6b43, false);
+    for (const s_ of [-1, 1]) {
+      blok(x + s_ * (1.2 + yan / 2), h / 2, on, yan, h, t, renk);
+      blok(x + s_ * w / 2, h / 2, z - d / 4 - .4, t, h, d / 2 - .8, renk); blok(x + s_ * w / 2, h / 2, z + d / 4 + .4, t, h, d / 2 - .8, renk);
+      blok(x + s_ * w / 2, .5, z, t, 1, 1.6, renk); blok(x + s_ * w / 2, 2.75, z, t, .9, 1.6, renk, false); // pencere
+      blok(x + s_ * (1.2 + yan / 2), 1.7, on + yonK * .2, 1.1, 1.1, .06, 0x8fd3ff, false); blok(x + s_ * (1.2 + yan / 2), 1.1, on + yonK * .3, 1.3, .14, .3, 0xffffff, false);
+      blok(x + s_ * 1.25, 1.35, on + yonK * .1, .18, 2.7, .3, 0x5d3a22, false);
+    }
+    blok(x, 2.95, on, 2.4, .5, t, renk, false); blok(x, h / 2, arka, w, h, t, renk);
+    blok(x, h + .15, z, w + .7, .3, d + .7, cati);
+    const tepe = new THREE.ConeGeometry(.72, 2.2, 4); tepe.rotateY(Math.PI / 4); tepe.scale(w, 1, d); koy(tepe, cati, x, h + 1.4, z);
+    blok(x + w / 4, h + 2, z, .6, 1.6, .6, 0x7d4a3a, false);
+    // içerisi: yatak, masa, sandalye, dolap, halı
+    const ic = arka + yonK * 1.1;
+    blok(x - w / 2 + 1.3, .35, ic, 1.8, .7, 1.4, 0xd9534f); blok(x - w / 2 + .7, .78, ic, .5, .18, 1.1, 0xffffff, false);
+    blok(x + w / 2 - .65, 1.1, ic, .8, 2.2, 1.5, 0x6d4326); for (const y of [.6, 1.2, 1.8]) blok(x + w / 2 - 1.08, y, ic, .06, .08, 1.3, 0xe0b27a, false);
+    blok(x + .6, .75, z, 1.4, .12, 1, 0xb07a48, false); blok(x + .6, .37, z, .15, .72, .15, 0x6d4326, false); blok(x + .6, .25, z + .9, .5, .5, .5, 0x6d4326, false);
+    blok(x, .09, z + yonK * .4, 2.6, .02, 1.8, 0x8e44ad, false); sil_(x + .9, .95, z, .1, .08, .25, 0xffffff);
+    blok(x - w / 2 + .8, .5, on - yonK * .9, .9, 1, .9, 0xb98a4f);
+  };
+  ev(-15, -3, 9, 8, 0xf2d7a6, 0xb03a2e); ev(15, -3, 9, 8, 0xd6eaf8, 0x2e5e8c); ev(-3, -13, 9, 7, 0xf5cba7, 0x6c3483); ev(18, 14, 8, 8, 0xfdfefe, 0xc0392b, -1); ev(-18, 15, 8, 8, 0xd5f5e3, 0x935116, -1);
+  // Pazar tezgâhları, lambalar, banklar, kasalar, variller
+  for (const [x, z, renk] of [[-8, -1, 0xe74c3c], [8, -1, 0x3498db], [6, 6, 0xf1c40f]]) {
+    blok(x, .55, z, 2.4, 1.1, 1.1, 0xa0703f); for (let i = 0; i < 6; i++) koy(new THREE.SphereGeometry(.16, 6, 5), [0xff5533, 0xffcc00, 0x66cc33][i % 3], x - .9 + i * .36, 1.25, z);
+    for (const a of [-1.1, 1.1]) blok(x + a, 1.6, z - .5, .1, 2.2, .1, 0x5d3a22, false);
+    for (let i = 0; i < 6; i++) blok(x - 1.1 + i * .44, 2.75, z, .44, .12, 1.7, i % 2 ? 0xffffff : renk, false);
+  }
+  for (const [x, z] of [[-5, 7], [5, 12], [-10, -7], [10, -8], [-6, 24], [6, -24], [22, 3], [-22, -3]]) { sil_(x, 1.5, z, .08, .1, 3, 0x2c3e50); koy(new THREE.SphereGeometry(.25, 8, 6), 0xfff2a8, x, 3.15, z); }
+  for (const [x, z] of [[-6, 3], [7, 17], [-9, 18], [12, 4], [-23, -10], [24, -9], [4, -7]]) { blok(x, .6, z, 1.2, 1.2, 1.2, 0xc8964f); blok(x, .6, z, 1.24, .15, 1.24, 0x8a5a2b, false); sil_(x + 1.2, .6, z + .4, .42, .42, 1.2, 0x8e5b32, 10); }
+
+  // Tüneller (batı): içinden geçilen iki koridor
+  const tunel = (x, z, boy, dikey) => {
+    for (const s_ of [-1, 1]) { const u = boy / 2 - 3; for (const p of [-1, 1]) { const m = p * (boy / 2 - u / 2); blok(x + (dikey ? s_ * 2.3 : m), 1.6, z + (dikey ? m : s_ * 2.3), dikey ? .8 : u, 3.2, dikey ? u : .8, 0x7b6750); } }
+    blok(x, 3.3, z, dikey ? 5.4 : boy, .5, dikey ? boy : 5.4, 0x8a755c); blok(x, 3.62, z, dikey ? 5.4 : boy, .16, dikey ? boy : 5.4, 0x55a83c, false);
+    for (let i = -boy / 2; i <= boy / 2; i += 4) for (const s_ of [-1, 1]) { blok(x + (dikey ? s_ * 1.8 : i), 1.5, z + (dikey ? i : s_ * 1.8), .2, 3, .2, 0x5d3a22, false); }
+    for (let i = -boy / 2 + 4; i < boy / 2; i += 8) { koy(new THREE.SphereGeometry(.14, 6, 5), 0xffb347, x, 2.85, z + (dikey ? i : 0)); blok(x + (dikey ? 1.2 : i), .5, z + (dikey ? i + 1 : 1.2), 1, 1, 1, 0xc8964f); }
+  };
+  tunel(-36, -4, 30, true); tunel(-45, 12, 18, false);
+
+  // Palmiyeler (kıyı)
+  const palmiye = (x, z) => {
+    const egim = r(-.25, .25); let px = x;
+    for (let i = 0; i < 6; i++) { sil_(px, .4 + i * .75, z, .2, .26, .8, i % 2 ? 0x9c6b3c : 0x87592f); px += egim * i * .2; }
+    carp(x, 1.5, z, .5, 3, .5);
+    for (let i = 0; i < 7; i++) { const y_ = new THREE.ConeGeometry(.55, 3, 4); y_.scale(1, 1, .15); y_.rotateZ(-Math.PI / 2 - .3); y_.translate(1.4, 0, 0); y_.rotateY(i * .9); koy(y_, i % 2 ? 0x2e9e4f : 0x37b85c, px, 4.9, z); }
+    for (const a of [-.25, .25]) koy(new THREE.SphereGeometry(.22, 6, 5), 0x6e4a24, px + a, 4.6, z);
+  };
+  for (let i = 0; i < 40; i++) { const k = i % 4, u = -48 + Math.floor(i / 4) * 10.5 + r(-3, 3), v = r(50, 53); palmiye(k < 2 ? u : (k === 2 ? v : -v), k < 2 ? (k ? v : -v) : u); }
+
+  // Orman (kuzeydoğu) ve dağınık ağaçlar
+  const agac = (x, z) => {
+    const b = r(.8, 1.3); sil_(x, 1.3 * b, z, .22, .34, 2.6 * b, 0x6e4a24); carp(x, 1.3, z, .65, 2.6, .65);
+    for (let i = 0; i < 3; i++) koni(x, (2.7 + i * .9) * b, z, (1.7 - i * .4) * b, 1.6 * b, [0x1f7a3a, 0x27914a, 0x34a853][i], 7);
+  };
+  for (let x = 16; x <= 50; x += 5.2) for (let z = -50; z <= -16; z += 5.4) { const a = x + r(-1.5, 1.5), c = z + r(-1.5, 1.5); if (bos(a, c, 4) && Math.hypot(a - 33, c + 33) > 8 && !(Math.abs(a - 33) < 4 && c > -33)) agac(a, c); }
+  for (let i = 0; i < 30; i++) { const x = r(-50, 50), z = r(-50, -24); if (x < 14 && Math.abs(x) > 4 && bos(x, z, 4)) agac(x, z); }
+
+  // Ağaç ev: basamaklarla çıkılır
+  sil_(33, 2.4, -33, .9, 1.3, 4.8, 0x6e4a24, 9); carp(33, 1.45, -33, 1.8, 2.9, 1.8);
+  blok(33, 3.05, -33, 8, .3, 8, 0xa9743f);
+  for (const [a, b, w, d] of [[0, -3.9, 8, .2], [-3.9, 0, .2, 8], [3.9, 0, .2, 8], [-2.6, 3.9, 2.8, .2], [2.6, 3.9, 2.8, .2]]) blok(33 + a, 3.65, -33 + b, w, .9, d, 0x8a5a2b);
+  for (const a of [-3.6, 3.6]) for (const b of [-3.6, 3.6]) sil_(33 + a, 4.4, -33 + b, .1, .1, 2.6, 0x5d3a22);
+  koni(33, 6.6, -33, 6, 2.2, 0x2e8b45, 4);
+  [1.1, 2.15, 3.2].forEach((h, i) => blok(33, h / 2, -25.6 - i * 1.4, 2.2, h, 1.4, 0xb98a4f));
+
+  // Tarla, ambar, çiftlik evi, saman, değirmen (güneydoğu)
+  blok(33, .03, 30, 24, .04, 22, 0x8a5a32, false);
+  for (let x = 23; x <= 43; x += 2.2) for (let z = 21; z <= 39; z += .8) koni(x + r(-.2, .2), .55, z, .22, 1.1, z % 1.6 < .8 ? 0xe6c04a : 0xd4a93a, 4);
+  for (let i = 21; i <= 45; i += 2.4) for (const z of [18.6, 41.4]) if (Math.abs(i - 33) > 3) { blok(i, .5, z, .18, 1, .18, 0x8a5a2b, false); blok(i + 1.2, .7, z, 2.4, .12, .1, 0x8a5a2b, false); }
+  for (const [x, z] of [[27, 27], [37, 33], [39, 23], [28, 36], [47, 30]]) { blok(x, .65, z, 2.2, 1.3, 1.4, 0xe8c65a); blok(x, .65, z, 2.24, .12, 1.44, 0xa8862f, false); }
+  ev(44, 10, 9, 8, 0xc0392b, 0x5d6d7e, -1); ev(22, 47, 9, 7, 0xf9e79f, 0x784212, -1);
+  sil_(48, 3.5, 44, 1.2, 2, 7, 0xecf0f1, 8); carp(48, 2, 44, 3, 4, 3); koni(48, 8, 44, 1.6, 2, 0xc0392b, 8);
+  for (let i = 0; i < 4; i++) { const k = new THREE.BoxGeometry(.7, 4, .1); k.translate(0, 2.2, 0); k.rotateZ(i * Math.PI / 2 + .4); koy(k, 0xd7bde2, 48, 6, 42.4); }
+
+  // Harabeler (güneybatı): saklanma yerleri
+  for (let x = -44; x <= -20; x += 6) for (let z = 26; z <= 46; z += 6) if (bos(x, z, 3)) { const h = r(1.2, 3.4), yatay = r() > .5; blok(x + r(-1, 1), h / 2, z + r(-1, 1), yatay ? r(2.5, 4.5) : .7, h, yatay ? .7 : r(2.5, 4.5), 0xa7a99c); }
+  for (const [x, z] of [[-30, 32], [-36, 40], [-24, 42]]) { sil_(x, 2, z, .5, .6, 4, 0xd0d3c8, 9); carp(x, 2, z, 1, 4, 1); }
+  // İskele, tekne, deniz feneri
+  for (let z = 56; z <= 76; z += 1.1) blok(0, .02, z, 4, .1, 1, 0x9c6b3c, false);
+  blok(5, -.5, 70, 3, 1, 7, 0xb03a2e, false); sil_(5, 1.8, 70, .12, .12, 4, 0x5d3a22); koni(5, 2.6, 70.9, 1.2, 2.8, 0xffffff, 3);
+  for (let i = 0; i < 6; i++) sil_(-44, 1 + i * 1.8, -44, 2.1 - i * .2, 2.3 - i * .2, 1.8, i % 2 ? 0xe74c3c : 0xfdfefe, 12);
+  carp(-44, 3, -44, 4, 6, 4); koy(new THREE.SphereGeometry(1, 10, 8), 0xfff2a8, -44, 11.8, -44); koni(-44, 13.2, -44, 1.3, 1.4, 0x2c3e50, 10);
+
+  // Kayalar, çalılar, otlar, çiçekler
+  for (let i = 0; i < 60; i++) { const x = r(-52, 52), z = r(-52, 52); if (bos(x, z) && Math.hypot(x, z - 3) > 14) tas(x, z, r(.3, 1.4)); }
+  for (let i = 0; i < 90; i++) { const x = r(-52, 52), z = r(-52, 52); if (bos(x, z, 2) && Math.hypot(x, z - 3) > 13) for (let j = 0; j < 3; j++) koy(new THREE.IcosahedronGeometry(r(.4, .75)), j % 2 ? 0x2f8f3a : 0x3fa646, x + r(-.6, .6), .4, z + r(-.6, .6)); }
+  for (let i = 0; i < 700; i++) { const x = r(-54, 54), z = r(-54, 54); if (Math.abs(x) > 2.5 && Math.abs(z) > 2.5 && Math.hypot(x, z - 3) > 13) for (let j = 0; j < 3; j++) koni(x + j * .14, r(.18, .32), z + r(-.15, .15), .07, r(.4, .7), j % 2 ? 0x4aa83c : 0x8ad65a, 3); }
+  for (let i = 0; i < 160; i++) { const x = r(-50, 50), z = r(-50, 50); if (bos(x, z, 1)) { blok(x, .15, z, .04, .3, .04, 0x2f8f3a, false); koy(new THREE.OctahedronGeometry(.13), [0xff5fa2, 0xffe14d, 0xffffff, 0xb47cff][i % 4], x, .36, z); } }
+
+  // Aynı renkleri tek parçada birleştir (performans)
+  for (const [renk, parcalar] of kova) {
+    const geo = new THREE.BufferGeometry();
+    for (const ad of ["position", "normal"]) {
+      const dizi = new Float32Array(parcalar.reduce((n, p) => n + p.attributes[ad].array.length, 0));
+      let yer = 0; for (const p of parcalar) { dizi.set(p.attributes[ad].array, yer); yer += p.attributes[ad].array.length; }
+      geo.setAttribute(ad, new THREE.BufferAttribute(dizi, 3));
+    }
+    const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: renk, flatShading: true, shininess: 5 }));
+    m.castShadow = m.receiveShadow = true; grup.add(m);
+  }
+  sahne.add(grup, gunes.target);
+  return { grup, kutu: kutu_, duvar };
+}
+function haritaSec(ad) {
+  ad = ad === "ada" ? "ada" : "klasik";
+  if (ad === haritaAdi) return;
+  haritaAdi = ad; const a = ad === "ada";
+  if (a) ada ||= adaKur();
+  const h = a ? ada : KLASIK;
+  HARITA.splice(0, HARITA.length, ...h.kutu); duvarlar.splice(0, duvarlar.length, ...h.duvar);
+  for (const m of KLASIK.nesne) m.visible = !a;
+  if (ada) ada.grup.visible = a;
+  YARI = a ? 46 : 26; sahne.fog.near = a ? 55 : 35; sahne.fog.far = a ? 160 : 90;
+  if (!a) { gunes.position.set(20, 40, 10); gunes.target.position.set(0, 0, 0); }
+}
+const haritaCiz = cizer.render;
+cizer.render = (sh, c) => {
+  if (sh === sahne && haritaAdi === "ada") { gunes.position.set(c.position.x + 20, 40, c.position.z + 10); gunes.target.position.set(c.position.x, 0, c.position.z); }
+  haritaCiz(sh, c);
+};
+$("menu").insertAdjacentHTML("beforeend", '<button class="d mavi" id="haritadugme"></button>');
+function menuHaritasi(ad) { haritaSec(ad); sakla("harita", ad); $("haritadugme").textContent = ad === "ada" ? "Harita: Ada" : "Harita: Classic"; if (gezi) geziBitir(); }
+$("haritadugme").onclick = () => menuHaritasi(haritaAdi === "ada" ? "klasik" : "ada");
+PARCA.unshift(["Harita: Ada", "Map: Island"], ["Harita: ", "Map: "]); TAM["Ada"] = "Island";
+menuHaritasi(oku("harita", "ada"));
 </script>
 </body>
 </html>
