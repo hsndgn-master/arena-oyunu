@@ -57,7 +57,7 @@ body.menude :is(#nisan,#skor,#bar,#durum,#haber,#kan,#yonok,#cik,.b){display:non
 @media (max-height:500px){#menu{gap:12px}.logo{font-size:44px}#mod{gap:8px!important}.kart{padding:12px!important}#not{display:none}input{padding:8px 12px}.d{padding:10px 34px;font-size:20px}}
 .d{font:400 24px "Russo One",Impact,sans-serif;text-transform:uppercase;transform:skewX(-8deg);padding:16px 54px;border-radius:6px;box-shadow:0 6px 0 #0008;cursor:pointer;transition:transform .1s}
 .d:hover{transform:skewX(-8deg) scale(1.05)}
-#mod{display:none;gap:16px;justify-items:center;width:min(640px,92vw)}
+#mod{display:flex;flex-direction:column;gap:16px;justify-items:center;width:min(640px,92vw)}
 .kartlar{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
 .kart{width:250px;padding:28px 12px;line-height:1.6}
 .kart small{display:block;font:600 14px system-ui;text-transform:none}
@@ -110,6 +110,29 @@ body.menude :is(#nisan,#skor,#bar,#durum,#haber,#kan,#yonok,#cik,.b){display:non
 .kod{font:400 56px "Russo One",Impact,sans-serif;letter-spacing:.2em;color:#ffd21f}
 #panel input,#panel select{font:inherit;padding:10px;border-radius:8px;width:100%;text-align:center}
 .yesil{background:#22a84a;color:#fff}.kirmizi{background:#d92d20;color:#fff}
+/* Yeni ana menü */
+#sayim{color:#fff!important;font:900 clamp(80px,20vw,170px) system-ui,sans-serif!important;text-shadow:0 4px 18px #0008}
+.donen{width:64px;height:64px;border:7px solid #fff2;border-top-color:#fff;border-radius:50%;animation:don .8s linear infinite}
+@keyframes don{to{rotate:360deg}}
+body.menude #menu:not(.siyah){background:linear-gradient(#0000 55%,#000a)!important;justify-content:flex-end;gap:12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#menu:not(.siyah)>.logo{margin:8px 0 auto;font-size:clamp(30px,7vw,60px)}
+#oyna,#not,#ekle,#geri{display:none!important}
+#menu #mod{margin:0;gap:8px;align-items:center}
+@media (max-height:500px){#menu.siyah>.logo{display:none}}
+#mod input{width:220px;padding:8px;text-align:center}
+#mod .kart{width:min(230px,44vw);padding:12px 6px;background:linear-gradient(#4ccb5f,#23903a);color:#fff;font-size:clamp(15px,3.6vw,22px);text-shadow:0 2px 2px #0007}
+#mod .kart small{font-size:12px}
+#mod .kart.mavi{background:linear-gradient(#4aa3ff,#1d5fd0)}
+#altbar{display:flex;gap:4px;padding:4px 18px;background:#8a4318dd;border-radius:10px;transform:skewX(-8deg)}
+#altbar button{background:none;color:#fff;padding:4px 14px;display:grid;justify-items:center;font:400 13px "Russo One",sans-serif;text-shadow:0 2px 2px #000}
+#altbar svg{width:34px;height:34px}
+#login{position:fixed;left:12px;top:max(12px,env(safe-area-inset-top));background:#2f86e8;color:#fff;font-family:"Russo One",sans-serif}
+#tam{left:auto!important;right:12px!important;background:#000a;color:#fff;font-size:22px;line-height:1;padding:8px 12px}
+body:not(.menude) #tam,#menu.siyah>#login,#menu.siyah>#altbar,#menu.siyah>.logo+#altbar{display:none!important}
+#bildirim{position:fixed;left:50%;top:40%;translate:-50%;background:#000d;padding:14px 22px;border-radius:8px;z-index:9;display:none}
+#panel label{display:flex;flex-direction:column;gap:4px;width:100%;text-align:center}
+#duzen{position:fixed;inset:0;z-index:8;background:#12324af2;display:none;text-align:center;padding-top:20vh}
+#duzen .b{display:grid!important;position:fixed;margin:0;touch-action:none}
 </style>
 </head>
 <body class="menude">
@@ -127,6 +150,8 @@ body.menude :is(#nisan,#skor,#bar,#durum,#haber,#kan,#yonok,#cik,.b){display:non
 <div id="giris"><p id="girisad"></p><h2 id="sayim"></h2></div>
 <div id="isik"></div>
 <div id="sonuc"><div class="logo">Maç <span>Bitti</span></div><div id="sira"></div><button class="d" id="don">Ana menü</button></div>
+<div id="bildirim"></div>
+<div id="duzen"></div>
 <div id="menu">
   <div class="logo">Big<span>Arena</span></div>
   <button class="d" id="oyna">Oyna</button>
@@ -742,11 +767,11 @@ function lobiEkrani(m) {
 }
 let kuyrukSaat;
 function kuyrukEkrani(m) {
-  clearInterval(kuyrukSaat);
-  panel('<div class="kutu" style="flex:0 0 auto;width:min(360px,100%)"><h3>Oyuncu aranıyor</h3><div class="kod" id="ksure"></div><p id="ksayi"></p></div><button class="d kirmizi" id="p_iptal">İptal</button>');
-  const bitis = Date.now() + m.kalan, yaz = () => { const e = $("ksure"); if (e) e.textContent = Math.max(0, Math.ceil((bitis - Date.now()) / 1000)); };
-  yaz(); kuyrukSaat = setInterval(yaz, 250);
-  $("ksayi").textContent = `${m.n} / 6 oyuncu`; tikla("p_iptal", iptal);
+  if (!$("ksayi")) {
+    panel('<div class="kutu" style="flex:0 0 auto;width:min(360px,100%)"><h3>Oyuncu aranıyor</h3><div class="donen"></div><div class="kod" id="ksayi"></div></div><button class="d kirmizi" id="p_iptal">İptal</button>');
+    tikla("p_iptal", iptal);
+  }
+  $("ksayi").textContent = `${m.n}/6`;
 }
 let hataMesaji = "";
 function lobiMesaj(m) {
@@ -800,11 +825,8 @@ function baglan(ilk) {
     ucanlar.forEach(b => sahne.remove(b.m)); ucanlar.length = 0; $("menu").style.display = "flex";
   };
 }
-function ekran(mod) {
-  $("panel").style.display = "none";
-  $("menu").classList.toggle("siyah", mod);
-  $("mod").style.display = mod ? "grid" : "none";
-  $("oyna").style.display = mod ? "none" : "";
+function ekran() { // ana menü
+  $("panel").style.display = "none"; $("menu").classList.remove("siyah"); $("mod").style.display = "flex";
 }
 $("oyna").onclick = () => ekran(true);
 $("geri").onclick = () => ekran(false);
@@ -1046,6 +1068,171 @@ function dongu(t) {
   cizer.render(sahne, kam);
 }
 requestAnimationFrame(dongu);
+
+// ---- Ayarlar, dil, alt bar ----
+const oku = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) ?? v; } catch { return v; } };
+const sakla = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const VARSAYILAN = { ileri: "KeyW", geri: "KeyS", sol: "KeyA", sag: "KeyD", zipla: "Space", doldur: "KeyR", bomba: "KeyG" };
+const ayar = { hassas: 1, sesGuc: 1, dil: "en", ...oku("ayar", {}) };
+ayar.tus = { ...VARSAYILAN, ...ayar.tus };
+const kaydet = () => sakla("ayar", ayar);
+const asilCevir = cevir; cevir = (x, y) => asilCevir(x * ayar.hassas, y * ayar.hassas);
+const asilSes = ses; ses = (f, sure, guc = .12) => { if (ayar.sesGuc > 0) asilSes(f, sure, guc * ayar.sesGuc); };
+const tusCevir = c => { const e = Object.keys(VARSAYILAN).find(a => ayar.tus[a] === c); return e ? VARSAYILAN[e] : Object.values(VARSAYILAN).includes(c) ? "" : c; };
+const asilAsagi = onkeydown, asilYukari = onkeyup;
+onkeydown = e => asilAsagi({ code: tusCevir(e.code) });
+onkeyup = e => asilYukari({ code: tusCevir(e.code) });
+
+const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+$("menu").insertAdjacentHTML("beforeend", `<button id="login">Login</button><div id="altbar">
+  <button id="gorev">${svg('<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>')}Görevler</button>
+  <button id="profil">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-9 15-9 16 0"/>')}Profil</button>
+  <button id="ayarlar">${svg('<circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"/>')}Ayarlar</button></div>`);
+$("tam").textContent = "⛶";
+let bildirimSaat;
+function bildir(m) { $("bildirim").textContent = m; $("bildirim").style.display = "block"; clearTimeout(bildirimSaat); bildirimSaat = setTimeout(() => $("bildirim").style.display = "none", 1600); }
+for (const id of ["login", "gorev", "profil"]) $(id).onclick = () => bildir("Yakında gelecek");
+
+const ADLAR = { ileri: "İleri", geri: "Geri git", sol: "Sola", sag: "Sağa", zipla: "Zıpla", doldur: "Doldur", bomba: "Bomba seç" };
+function ayarMenusu() {
+  panel(`<div class="kutu" style="flex:0 0 auto;width:min(360px,100%)"><h3>Ayarlar</h3>
+    <label>Hassasiyet<input type="range" id="a_h" min="0.3" max="2.5" step="0.1" value="${+ayar.hassas}"></label>
+    <label>Ses<input type="range" id="a_s" min="0" max="2" step="0.1" value="${+ayar.sesGuc}"></label>
+    <label>Dil<select id="a_d"><option value="en">English</option><option value="tr">Türkçe</option></select></label>
+    <div id="a_tus" style="width:100%;display:grid;gap:6px"></div>
+    <button class="d gri" id="a_ekle">Ana ekrana ekle</button></div><button class="d yesil" id="p_geri">Kaydet ve dön</button>`);
+  $("a_d").value = ayar.dil;
+  $("a_h").oninput = e => { ayar.hassas = +e.target.value; kaydet(); };
+  $("a_s").oninput = e => { ayar.sesGuc = +e.target.value; kaydet(); };
+  $("a_d").onchange = e => { ayar.dil = e.target.value; kaydet(); location.reload(); };
+  tikla("p_geri", () => ekran()); tikla("a_ekle", () => $("ekle").onclick());
+  if (dokunmatik) {
+    const b = document.createElement("button"); b.className = "d mavi"; b.textContent = "Butonları düzenle"; b.onclick = duzenle; $("a_tus").append(b);
+  } else for (const a in ADLAR) {
+    const b = document.createElement("button"), ad = document.createElement("span"), tus = document.createElement("span");
+    b.className = "gri"; ad.textContent = ADLAR[a] + ": "; tus.textContent = ayar.tus[a].replace("Key", ""); b.append(ad, tus);
+    b.onclick = () => {
+      tus.textContent = "...";
+      addEventListener("keydown", e => {
+        e.preventDefault();
+        if (e.code !== "Escape" && !e.code.startsWith("Digit")) {
+          for (const x in ayar.tus) if (ayar.tus[x] === e.code) ayar.tus[x] = ayar.tus[a]; // çakışırsa yer değiştir
+          ayar.tus[a] = e.code; kaydet();
+        }
+        ayarMenusu();
+      }, { once: true });
+    };
+    $("a_tus").append(b);
+  }
+}
+$("ayarlar").onclick = ayarMenusu;
+
+// ---- Mobil buton yerleşimi ----
+const BUTONLAR = ["ates", "zipla", "doldur", "zum"];
+function yerlestir(el, p) {
+  const stil = { left: `calc(${p[0] * 100}% - ${el.style.width || "66px"} / 2)`, top: `calc(${p[1] * 100}% - ${el.style.height || "66px"} / 2)`, right: "auto", bottom: "auto" };
+  for (const k in stil) el.style.setProperty(k, stil[k], "important");
+}
+const yerler = oku("yerler", {});
+for (const id in yerler) if (BUTONLAR.includes(id)) yerlestir($(id), yerler[id]);
+function duzenle() {
+  const d = $("duzen"), yeni = { ...oku("yerler", {}) };
+  d.innerHTML = '<p>Butonları sürükle</p><br><button class="d yesil" id="d_kaydet">Kaydet</button> <button class="d gri" id="d_sifirla">Sıfırla</button>';
+  d.style.display = "block";
+  BUTONLAR.forEach((id, i) => {
+    const asil = $(id), k = asil.cloneNode(true); k.id = "kopya_" + id; k.classList.remove("gizli"); d.append(k);
+    if (!yeni[id]) yerlestir(k, [.35 + i * .17, .75]); else yerlestir(k, yeni[id]);
+    let tutulan = false;
+    k.onpointerdown = e => { tutulan = true; k.setPointerCapture(e.pointerId); };
+    k.onpointermove = e => { if (tutulan) { yeni[id] = [Math.max(.05, Math.min(.95, e.clientX / innerWidth)), Math.max(.08, Math.min(.92, e.clientY / innerHeight))]; yerlestir(k, yeni[id]); } };
+    k.onpointerup = k.onpointercancel = () => tutulan = false;
+  });
+  tikla("d_kaydet", () => { sakla("yerler", yeni); for (const id in yeni) yerlestir($(id), yeni[id]); d.style.display = "none"; });
+  tikla("d_sifirla", () => { sakla("yerler", {}); location.reload(); });
+}
+
+// ---- Dil: kaynak metinler Türkçe, İngilizce için ekranda çevrilir ----
+const TAM = { "Sen": "You", "Ö": "D", "Oyuncu": "Player", "Süre": "Time", "Ses": "Sound", "Geri": "Back", "Katıl": "Join", "Evet": "Yes", "Hayır": "No", "Tamam": "OK", "Harita": "Map", "Dil": "Language" };
+const PARCA = `Geri kalan oyuncular botlar ile doldurulsun mu?|Fill the remaining slots with bots?
+Ayarları seç, kodu arkadaşlarına gönder.|Pick the settings and send the code to your friends.
+iPhone / iPad’de uyarısız tam ekran için:|For warning-free full screen on iPhone / iPad:
+Bu tarayıcı tam ekranı desteklemiyor.|This browser does not support full screen.
+Tarayıcı menüsünü (⋮) aç, sonra “Ana ekrana ekle” ya da “Uygulamayı yükle”yi seç.|Open the browser menu (⋮), then choose “Add to Home screen” or “Install app”.
+Paylaş düğmesine bas, sonra “Ana Ekrana Ekle”yi seç.|Tap Share, then “Add to Home Screen”.
+Arkadaşlarınla Oyna|Play with Friends
+6 kişilik maç, 3 dakika|6 players, 3 minutes
+4 haneli kodla|With a 4-digit code
+4 haneli kod|4-digit code
+Oda sahibi odayı kapattı.|The host closed the room.
+Bu kodla bir oda yok.|No room with this code.
+Bu odada maç başlamış.|This match has already started.
+Oda dolu.|The room is full.
+Oyuncu aranıyor|Finding players
+Oda oluştur|Create room
+Odaya katıl|Join room
+Oda ayarları|Room settings
+Oda kodu|Room code
+Kişi sayısı|Players
+Oyuncular|Players
+3 dakika|3 minutes
+5 dakika|5 minutes
+dakika|minutes
+İptal et|Cancel
+İptal|Cancel
+Başlat|Start
+Hızlı Oyna|Quick Play
+Ana ekrana ekle|Add to Home Screen
+Ana menü|Main menu
+Menü|Menu
+Respawn olmaya|Respawn in
+ sn.| s
+ÖLDÜN|YOU DIED
+Bitti|Over
+Maç |Match 
+Kafadan vuruş!|Headshot!
+(kafadan)|(headshot)
+katıldı|joined
+dolduruluyor|reloading
+Tabanca|Pistol
+Taramalı|Rifle
+El Bombası|Grenade
+Bıçak|Knife
+Can |HP 
+Görevler|Tasks
+Profil|Profile
+Ayarlar|Settings
+Hassasiyet|Sensitivity
+Butonları düzenle|Edit buttons
+Butonları sürükle|Drag the buttons
+Kaydet ve dön|Save and back
+Kaydet|Save
+Sıfırla|Reset
+Yakında gelecek|Coming soon
+İleri|Forward
+Geri git|Backward
+Sola|Left
+Sağa|Right
+Zıpla|Jump
+Doldur|Reload
+Bomba seç|Select grenade
+Adın|Your name`.split("\n").map(x => x.split("|"));
+function cevirMetin(t) {
+  const sade = t.trim();
+  if (TAM[sade]) return t.replace(sade, TAM[sade]);
+  for (const [tr, en] of PARCA) if (t.includes(tr)) t = t.split(tr).join(en);
+  return t;
+}
+function cevirDugum(n) {
+  if (n.nodeType === 3) { const y = cevirMetin(n.nodeValue); if (y !== n.nodeValue) n.nodeValue = y; }
+  else if (n.nodeType === 1 && !/SCRIPT|STYLE/.test(n.tagName)) { if (n.placeholder) n.placeholder = cevirMetin(n.placeholder); n.childNodes.forEach(cevirDugum); }
+}
+document.documentElement.lang = ayar.dil;
+if (ayar.dil === "en") {
+  cevirDugum(document.body);
+  new MutationObserver(l => l.forEach(m => m.type === "characterData" ? cevirDugum(m.target) : m.addedNodes.forEach(cevirDugum)))
+    .observe(document.body, { subtree: true, childList: true, characterData: true });
+}
+ekran();
 </script>
 </body>
 </html>

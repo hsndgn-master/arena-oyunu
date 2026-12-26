@@ -53,6 +53,20 @@ export class Oda {
     yay(oda, { t: "oldu", h: bilgi(h), v: bilgi(v), bas });
   }
 
+  // Süre bitince botlar tek tek katılır; 6/6 olunca maç başlar
+  doldur(oda) {
+    const b = oyuncu(BOTLAR[[...oda.p.values()].filter(q => !q.ws).length], null);
+    oda.p.set(b.id, b);
+    yay(oda, { t: "kuyrukta", n: oda.p.size });
+    if (oda.p.size >= 6) this.dolu(oda);
+    else oda.saat = setTimeout(() => this.doldur(oda), 500 + Math.random() * 900);
+  }
+  dolu(oda) {
+    clearTimeout(oda.saat);
+    if (this.kuyruk === oda) this.kuyruk = null;
+    oda.saat = setTimeout(() => this.baslat(oda, false), 900);
+  }
+
   katil(ws, m) {
     const o = oyuncu(String(m.ad || "Oyuncu").slice(0, 14), ws);
     let oda;
@@ -71,9 +85,9 @@ export class Oda {
     oda.p.set(o.id, o); oda.sahip ||= o.id;
     if (oda.kod) lobiYay(oda);
     else {
-      if (oda.p.size === 1) { oda.son = Date.now() + 10000; oda.saat = setTimeout(() => this.baslat(oda, true), 10000); }
+      if (oda.p.size === 1) { oda.son = Date.now() + 10000; oda.saat = setTimeout(() => this.doldur(oda), 10000); }
       yay(oda, { t: "kuyrukta", n: oda.p.size, kalan: oda.son - Date.now() });
-      if (oda.p.size >= 6) this.baslat(oda, false);
+      if (oda.p.size >= 6) this.dolu(oda);
     }
     return [oda, o];
   }
