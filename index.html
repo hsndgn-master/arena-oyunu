@@ -132,7 +132,7 @@ body:not(.menude) #tam,#menu.siyah>#login,#menu.siyah>#altbar,#menu.siyah>.logo+
 #bildirim{position:fixed;left:50%;top:40%;translate:-50%;background:#000d;padding:14px 22px;border-radius:8px;z-index:9;display:none}
 #panel label{display:flex;flex-direction:column;gap:4px;width:100%;text-align:center}
 #duzen{position:fixed;inset:0;z-index:8;background:#12324af2;display:none;text-align:center;padding-top:20vh}
-#duzen .b{display:grid!important;position:fixed;margin:0;touch-action:none}
+body.menude #duzen .b,#duzen .b{display:grid!important;position:fixed;margin:0;touch-action:none}
 /* veck.io tarzı düğmeler */
 .d,.gri,#login,#tam,#altbar button{font-family:"Lilita One","Russo One",sans-serif;font-style:normal;text-shadow:0 2px 0 #0008}
 .d,#login,#tam{transform:none!important;border-radius:9px;border:2px solid #0006;box-shadow:inset 0 2px 0 #fff6,inset 0 -5px 0 #0003,0 3px 6px #0006}
@@ -496,7 +496,7 @@ function yikil(g, t, y0) {
 }
 function ol(dogum) {
   const id = benim.slice(0, 4) + "ceset";
-  ekle({ id, ad: "", x: oyuncu.x, y: oyuncu.y, z: oyuncu.z, r: yon });
+  ekle({ id, koz: cuzdan.giyili, ad: "", x: oyuncu.x, y: oyuncu.y, z: oyuncu.z, r: yon });
   const g = digerleri.get(id).g; digerleri.delete(id);
   benOlu = { t: 0, g, y: oyuncu.y, yon, dogum };
   ates = false; can = 0; zumla(false); $("sayac").textContent = "";
@@ -581,9 +581,11 @@ function ekle(o) {
   yaka.rotation.x = Math.PI / 2;
   const kafa = eklem(0, .76, 0, govde);
   blok(.39, .35, .36, TEN, 0, 0, 0, kafa, .11);
-  const yuz = new THREE.Mesh(new THREE.PlaneGeometry(.27, .27), new THREE.MeshLambertMaterial({ map: yuzDoku(), transparent: true }));
+  const yuz = new THREE.Mesh(new THREE.PlaneGeometry(.27, .27), new THREE.MeshLambertMaterial({ map: yuzDoku(), transparent: true, alphaTest: .05 }));
   yuz.position.z = -.183; yuz.rotation.y = Math.PI; kafa.add(yuz);
-  sacEkle(kafa);
+  const susler = new THREE.Group(); kafa.add(susler);
+  g.userData = { yuz, susler };
+  if (o.koz) giydir(g, o.koz); else sacEkle(susler);
   const kollar = [-.48, .48].map(x => {
     const omuz = eklem(x, .47, 0, govde);
     omuz.rotation.z = Math.sign(x) * .17; // kollar hafif dışa açık
@@ -847,6 +849,7 @@ function baglan(ilk) {
       const bot = beyin?.adamlar.find(a => a.id === m.h.id);
       if (bot) Object.assign(bot, { x: m.h.x, y: 0, z: m.h.z, vy: 0, gordu: 0, olu: OLUM_SURE });
       haber(`${m.v.ad} → ${m.h.ad}${m.bas ? " (kafadan)" : ""}`);
+      if (m.v.id === benim && m.h.id !== benim) kazan(20);
       if (m.h.id === benim) hasarGoster(can, m.v.id);
       for (const o of [m.h, m.v]) if (o.id === benim) benSkor = { k: o.k, d: o.d }; else skorYaz(o);
       if (m.h.id === benim) ol(m.h);
@@ -1184,7 +1187,8 @@ function duzenle() {
   d.style.display = "block";
   BUTONLAR.forEach((id, i) => {
     const asil = $(id), k = asil.cloneNode(true); k.id = "kopya_" + id; k.classList.remove("gizli"); d.append(k);
-    if (!yeni[id]) yerlestir(k, [.35 + i * .17, .75]); else yerlestir(k, yeni[id]);
+    const c = getComputedStyle(asil), px = v => parseFloat(v) || 0; // varsayılan yeri oyundakiyle aynı
+    yerlestir(k, yeni[id] || [1 - (px(c.right) + px(asil.style.width || c.width || 66) / 2) / innerWidth, 1 - (px(c.bottom) + px(asil.style.height || c.height || 66) / 2) / innerHeight]);
     let tutulan = false;
     k.onpointerdown = e => { tutulan = true; k.setPointerCapture(e.pointerId); };
     k.onpointermove = e => { if (tutulan) { yeni[id] = [Math.max(.05, Math.min(.95, e.clientX / innerWidth)), Math.max(.08, Math.min(.92, e.clientY / innerHeight))]; yerlestir(k, yeni[id]); } };
@@ -1372,6 +1376,159 @@ VARSAYILAN.dash = "ShiftLeft"; ADLAR.dash = "Dash";
 ayar.tus.dash ||= "ShiftLeft";
 const dashAsagi = onkeydown;
 onkeydown = e => { if (tusCevir(e.code) === "ShiftLeft") dashAt(); dashAsagi(e); };
+
+// ---- Coin ve kozmetik ----
+const cuzdan = { para: 0, sahip: [[0], [0], [0]], giyili: [0, 0, 0], ...oku("cuzdan", {}) };
+const FIYAT = [0, 100, 200, 300, 500, 700, 900, 1200, 1600, 2200, 3000];
+const KOZ_AD = [
+  ["Şapkasız", "Bere", "Kasket", "Parti külahı", "Kovboy", "Silindir", "Korsan", "Viking", "Büyücü", "Kral tacı", "Alev tacı"],
+  ["Klasik saç", "Kısa", "Küt", "At kuyruğu", "Topuz", "Dikenli", "Mohawk", "Afro", "Uzun", "Çift kuyruk", "Alev saç"],
+  ["Sırıtış", "Gülümseme", "Göz kırpma", "Şaşkın", "Kızgın", "Uykulu", "Güneş gözlüğü", "Kalp göz", "Dil çıkaran", "Yıldız göz", "Şeytani"]
+];
+// Parça yardımcıları (kafaya göre)
+const sus = (g, geo, renk, x = 0, y = 0, z = 0, isik = 0) => {
+  const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: renk, shininess: 40, emissive: isik, side: THREE.DoubleSide }));
+  m.position.set(x, y, z); m.castShadow = true; g.add(m); return m;
+};
+const sil = (a, b, h, n = 24, acik = false) => new THREE.CylinderGeometry(a, b, h, n, 1, acik);
+const kup = (r, t = Math.PI) => new THREE.SphereGeometry(r, 24, 14, 0, Math.PI * 2, 0, t);
+const halka = (r, t) => new THREE.TorusGeometry(r, t, 10, 32);
+const yatir = m => { m.rotation.x = Math.PI / 2; return m; };
+const boynuz = (g, renk, x, y, z, egim, boy = .18, r = .045, isik = 0) => { const m = sus(g, sil(0, r, boy, 10), renk, x, y, z, isik); m.rotation.z = egim; return m; };
+
+const SAPKA = [null,
+  g => { sus(g, kup(.235, 1.5), 0x2f7de1, 0, .09); yatir(sus(g, halka(.232, .032), 0x1f5bb0, 0, .11)); sus(g, kup(.05), 0xffffff, 0, .33); },
+  g => { sus(g, kup(.235, 1.4), 0xd83a34, 0, .1); sus(g, new THREE.BoxGeometry(.26, .025, .2), 0xa8231e, 0, .14, -.3); sus(g, kup(.028), 0xffffff, 0, .34); },
+  g => { sus(g, sil(0, .17, .4), 0xff4fa3, 0, .41); for (const [y, r] of [[.29, .135], [.4, .09]]) yatir(sus(g, halka(r, .018), 0xffd21f, 0, y)); sus(g, kup(.055), 0x35d0ff, 0, .63); },
+  g => { sus(g, sil(.4, .4, .03), 0x8a5a2b, 0, .2); sus(g, sil(.15, .2, .2), 0x8a5a2b, 0, .31); sus(g, sil(.198, .206, .05), 0x3b2412, 0, .25); },
+  g => { sus(g, sil(.31, .31, .025), 0x15151a, 0, .2); sus(g, sil(.19, .18, .34), 0x15151a, 0, .38); sus(g, sil(.188, .185, .07), 0xc0182b, 0, .25); },
+  g => { sus(g, kup(.24, 1.5), 0x181818, 0, .11); const k = sus(g, sil(.34, .34, .04, 3), 0x181818, 0, .2); k.scale.z = .8; sus(g, kup(.055), 0xf2f2f2, 0, .3, -.21); yatir(sus(g, halka(.235, .018), 0xffc62e, 0, .15)); },
+  g => { sus(g, kup(.24, 1.5), 0x9aa4ae, 0, .11); yatir(sus(g, halka(.237, .03), 0x6b4a2a, 0, .13)); for (const x of [-1, 1]) { boynuz(g, 0xf3ead2, x * .29, .24, 0, -x * 1.1, .22, .065); boynuz(g, 0xf3ead2, x * .38, .37, 0, -x * .25, .17, .04); } },
+  g => { sus(g, sil(.38, .38, .025), 0x3b1d8f, 0, .2); sus(g, sil(.06, .22, .38), 0x4b25b0, 0, .39); boynuz(g, 0x4b25b0, .06, .66, 0, -.6, .24, .065); yatir(sus(g, halka(.21, .025), 0xffc62e, 0, .24)); for (const [x, y, z] of [[.02, .36, -.17], [-.12, .3, -.14], [.09, .47, -.1], [.14, .74, 0]]) sus(g, new THREE.OctahedronGeometry(.035), 0xffe66d, x, y, z, 0xaa8800); },
+  g => { sus(g, sil(.23, .22, .12, 24, true), 0xffc62e, 0, .24, 0, 0x553300); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = Math.sin(a) * .225, z = -Math.cos(a) * .225; boynuz(g, 0xffd54a, x, .36, z, 0, .14, .04, 0x553300); sus(g, kup(.024), 0xfff6c0, x, .44, z, 0x665500); sus(g, new THREE.OctahedronGeometry(.032), i % 2 ? 0x2f7de1 : 0xe0233a, x * 1.04, .24, z * 1.04, 0x330000); } sus(g, kup(.2, 1.4), 0xa3122a, 0, .18); },
+  g => { yatir(sus(g, halka(.24, .03), 0xff7a00, 0, .23, 0, 0xcc3300)); yatir(sus(g, halka(.33, .012), 0x35d0ff, 0, .5, 0, 0x1188cc)); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, x = Math.sin(a) * .23, z = -Math.cos(a) * .23; boynuz(g, i % 2 ? 0xff3b00 : 0xffc400, x, .34, z, -x, i % 2 ? .3 : .18, .05, i % 2 ? 0xaa1100 : 0xaa6600); } for (const x of [-1, 1]) sus(g, new THREE.OctahedronGeometry(.07), 0x9ff3ff, x * .36, .5, 0, 0x33aacc); sus(g, new THREE.OctahedronGeometry(.085), 0xff2bd6, 0, .58, 0, 0xaa1188); }
+];
+// Saç: kafa üstü kapak + arka kapak, stile göre ekler
+const taban = (g, renk) => { const t = sus(g, kup(.228, 1.35), renk, 0, .075, .025); t.scale.y = .8; sus(g, yuvarlak(.415, .3, .21, .095), renk, 0, .025, .095); };
+const SAC = [g => sacEkle(g),
+  g => taban(g, 0x2b1d14),
+  g => { taban(g, 0x111111); for (const x of [-.205, .205]) sus(g, yuvarlak(.06, .34, .3, .03), 0x111111, x, -.04, .03); },
+  g => { taban(g, 0xc9822f); sus(g, kup(.09), 0xc9822f, 0, .12, .24); boynuz(g, 0xc9822f, 0, -.05, .29, Math.PI, .34, .09); },
+  g => { taban(g, 0x4a2c17); sus(g, kup(.12), 0x4a2c17, 0, .29, .04); yatir(sus(g, halka(.09, .02), 0xe0233a, 0, .22, .04)); },
+  g => { taban(g, 0xf2d15a); for (let i = 0; i < 12; i++) { const a = i * 2.4, r = .05 + i % 3 * .065; boynuz(g, 0xf2d15a, Math.sin(a) * r, .27 - r * .3, Math.cos(a) * r, -Math.sin(a) * r * 4, .2, .055); } },
+  g => { for (let i = 0; i < 7; i++) sus(g, yuvarlak(.07, .17 - Math.abs(i - 3) * .015, .07, .03), 0x19c37d, 0, .24 - Math.abs(i - 3) * .022, -.15 + i * .056, 0x064a30); },
+  g => { sus(g, kup(.3), 0x3a2416, 0, .17, .09); for (const x of [-.2, .2]) sus(g, kup(.13), 0x3a2416, x, .08, .07); },
+  g => { taban(g, 0xb8321f); sus(g, yuvarlak(.44, .58, .12, .06), 0xb8321f, 0, -.14, .2); for (const x of [-.215, .215]) sus(g, yuvarlak(.06, .48, .18, .03), 0xb8321f, x, -.1, .08); },
+  g => { taban(g, 0xff6fb5); for (const x of [-1, 1]) { sus(g, kup(.08), 0x35d0ff, x * .23, .12, .05); boynuz(g, 0xff6fb5, x * .31, -.06, .05, Math.PI + x * .35, .36, .1); } },
+  g => { taban(g, 0xff5a00); for (let i = 0; i < 14; i++) { const x = Math.sin(i * 2.4) * .17, z = Math.cos(i * 2.4) * .13 + .04; boynuz(g, [0xff2a00, 0xff8c00, 0xffd400][i % 3], x, .31 + i % 4 * .035, z, -x * 1.6, .24 + i % 3 * .08, .06, [0x991100, 0x994400, 0x998800][i % 3]); } }
+];
+const yuzler = [];
+function yuzResim(n) {
+  if (!n) return yuzDoku();
+  if (yuzler[n]) return yuzler[n];
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const k = c.getContext("2d"); k.lineCap = "round"; k.lineWidth = 12; k.strokeStyle = k.fillStyle = "#1b120c";
+  const cizgi = (...p) => { k.beginPath(); k.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) k.lineTo(p[i], p[i + 1]); k.stroke(); };
+  const elips = (x, y, a, b, renk = "#1b120c") => { k.fillStyle = renk; k.beginPath(); k.ellipse(x, y, a, b, 0, 0, 7); k.fill(); };
+  const gozler = (a = 14, b = 20) => { elips(84, 94, a, b); elips(172, 94, a, b); };
+  const gul = (y = 148) => { k.beginPath(); k.arc(128, y, 48, .25, 2.9); k.stroke(); };
+  const sekil = (ch, renk) => { k.fillStyle = renk; k.font = "bold 72px system-ui"; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText(ch, 84, 94); k.fillText(ch, 172, 94); };
+  [null,
+    () => { gozler(); gul(); },
+    () => { elips(84, 94, 14, 20); cizgi(150, 96, 172, 86, 196, 96); gul(); },
+    () => { gozler(20, 24); elips(128, 180, 24, 30); },
+    () => { cizgi(58, 58, 110, 82); cizgi(198, 58, 146, 82); gozler(12, 14); cizgi(88, 188, 128, 168, 168, 188); },
+    () => { cizgi(62, 98, 108, 98); cizgi(148, 98, 194, 98); elips(128, 178, 16, 12); },
+    () => { k.fillRect(46, 70, 74, 48); k.fillRect(136, 70, 74, 48); cizgi(46, 76, 210, 76); gul(); },
+    () => { sekil("♥", "#e0233a"); gul(); },
+    () => { gozler(); gul(138); elips(146, 196, 20, 24, "#ff5c7a"); },
+    () => { sekil("★", "#f5a800"); k.fillStyle = "#fff"; k.beginPath(); k.arc(128, 152, 46, 0, Math.PI); k.fill(); k.stroke(); },
+    () => { cizgi(56, 54, 112, 86); cizgi(200, 54, 144, 86); elips(84, 98, 18, 12, "#ff1a1a"); elips(172, 98, 18, 12, "#ff1a1a"); k.fillStyle = "#fff"; k.beginPath(); k.moveTo(58, 148); k.quadraticCurveTo(128, 180, 198, 148); k.quadraticCurveTo(128, 250, 58, 148); k.fill(); k.stroke(); cizgi(80, 168, 98, 190, 112, 174, 128, 196, 144, 174, 158, 190, 176, 168); }
+  ][n]();
+  return yuzler[n] = new THREE.CanvasTexture(c);
+}
+function giydir(g, koz) {
+  const [sapka, sac, yuz] = koz || [0, 0, 0], { susler } = g.userData;
+  susler.clear();
+  if (!sapka || sac === 0 || [3, 4].includes(sac)) SAC[sac](susler); else taban(susler, 0x4a2c17); // şapka altında saç taşmasın
+  SAPKA[sapka]?.(susler);
+  g.userData.yuz.material.map = yuzResim(yuz); g.userData.yuz.material.needsUpdate = true;
+}
+giydir(vitrin, cuzdan.giyili);
+const eskiBaglanti = baglanti; baglanti = ilk => eskiBaglanti({ ...ilk, koz: cuzdan.giyili });
+
+// ---- 3D küçük resimler ----
+let cizici;
+function resimCiz(kur, yar = 1, don = [.25, -.45, 0], merkez = 0) {
+  cizici ||= new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  cizici.setSize(144, 144);
+  const sh = new THREE.Scene(), g = new THREE.Group(); kur(g); g.rotation.set(...don);
+  const isik = new THREE.DirectionalLight(0xffffff, .7); isik.position.set(2, 3, 4);
+  sh.add(g, new THREE.HemisphereLight(0xffffff, 0x555566, .8), isik);
+  const c = new THREE.OrthographicCamera(-yar, yar, yar + merkez, -yar + merkez, .1, 20); c.position.z = 6;
+  cizici.render(sh, c); return cizici.domElement.toDataURL();
+}
+let coinResmi = "", sepetResmi = "";
+try {
+  coinResmi = resimCiz(g => { yatir(sus(g, sil(.82, .82, .2, 40), 0xffc21a, 0, 0, 0, 0x442200)); sus(g, halka(.7, .09), 0xffe27a, 0, 0, .11, 0x553300); sus(g, new THREE.OctahedronGeometry(.34), 0xfff1a8, 0, 0, .14, 0x665500); }, .98, [.15, -.4, 0]);
+  sepetResmi = resimCiz(g => { sus(g, new THREE.BoxGeometry(1.25, .65, .7), 0x2f86e8, .05, .1); for (let x = -.4; x <= .5; x += .22) sus(g, new THREE.BoxGeometry(.05, .55, .74), 0xbfe0ff, x, .12); sus(g, new THREE.BoxGeometry(1.4, .1, .8), 0xe8eef5, .05, .46); sus(g, new THREE.BoxGeometry(.45, .09, .09), 0x55606e, -.75, .62); sus(g, new THREE.BoxGeometry(1.1, .09, .5), 0x55606e, .05, -.34); for (const x of [-.35, .45]) sus(g, halka(.16, .08), 0x222222, x, -.6, .3); }, 1.1);
+} catch (e) { console.error(e); }
+const coin = () => { const i = document.createElement("img"); i.src = coinResmi; i.className = "coin"; i.alt = "coin"; return i; };
+function paraYaz() {
+  cuzdan.para = Math.max(0, cuzdan.para | 0); sakla("cuzdan", cuzdan);
+  for (const e of document.querySelectorAll(".para")) e.replaceChildren(coin(), String(cuzdan.para));
+}
+function kazan(n) {
+  cuzdan.para += n; paraYaz();
+  const ek = document.createElement("b"); ek.textContent = ` +${n}`; ek.style.color = "#ffd21f";
+  $("haber").append(ek, coin()); ses(1600, .2, .07);
+}
+document.head.insertAdjacentHTML("beforeend", `<style>.coin{width:1.5em;height:1.5em;vertical-align:-.4em;margin:0 2px}
+#haber{white-space:nowrap}
+.para{display:flex;align-items:center;gap:4px;background:#000a;border-radius:9px;padding:5px 12px;font:400 19px "Lilita One",sans-serif;color:#fff}
+#paraust{position:fixed;left:12px;top:max(62px,calc(env(safe-area-inset-top) + 50px))}#menu.siyah>#paraust{display:none}
+#urunler{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;width:100%}
+.urun{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;border-radius:9px;background:#2b3140;color:#fff;border:2px solid #0008;font:400 13px "Lilita One",sans-serif}
+.urun img.on{width:72px;height:72px}.urun.sec{border-color:#55c15a;background:#2f4a36}.sekme{display:flex;gap:6px}.sekme .d{font-size:16px;padding:7px 18px}</style>`);
+$("menu").insertAdjacentHTML("beforeend", '<div class="para" id="paraust"></div>');
+$("altbar").insertAdjacentHTML("beforeend", `<button id="market"><img src="${sepetResmi}" alt=""><span>Market</span></button>`);
+paraYaz();
+
+Object.assign(TAM, { "Market": "Shop", "Al": "Buy", "Giy": "Wear", "Giyiliyor": "Wearing", "Şapka": "Hats", "Saç": "Hair", "Yüz": "Faces" });
+const KOZ_EN = [
+  "No hat,Beanie,Cap,Party hat,Cowboy,Top hat,Pirate,Viking,Wizard,King crown,Flame crown",
+  "Classic hair,Short,Bob,Ponytail,Bun,Spiky,Mohawk hair,Afro,Long,Twin tails,Flame hair",
+  "Smirk,Smile,Wink,Surprised,Angry,Sleepy,Sunglasses,Heart eyes,Tongue out,Star eyes,Devilish"];
+KOZ_AD.forEach((l, t) => l.forEach((ad, i) => TAM[ad] = KOZ_EN[t].split(",")[i]));
+const kucukler = {};
+function marketEkrani(t = 0) {
+  panel(`<div class="para"></div><div class="sekme">${["Şapka", "Saç", "Yüz"].map((a, i) => `<button class="d ${i === t ? "yesil" : "gri"}" id="sek${i}">${a}</button>`).join("")}</div><div class="kutu" style="flex:0 0 auto;width:100%"><div id="urunler"></div></div><button class="d gri" id="p_geri">Geri</button>`);
+  paraYaz(); [0, 1, 2].forEach(i => tikla("sek" + i, () => marketEkrani(i))); tikla("p_geri", () => ekran());
+  KOZ_AD[t].forEach((ad, i) => {
+    const var_ = cuzdan.sahip[t].includes(i), secili = cuzdan.giyili[t] === i;
+    const b = document.createElement("button"), on = document.createElement("img"), isim = document.createElement("span"), alt = document.createElement("span");
+    b.className = "urun" + (secili ? " sec" : ""); on.className = "on"; isim.textContent = ad;
+    on.src = kucukler[t + "_" + i] ||= resimCiz(g => {
+      sus(g, yuvarlak(.39, .35, .36, .11), 0xe8b48a);
+      const yuz = sus(g, new THREE.PlaneGeometry(.27, .27), 0xffffff, 0, 0, -.183); yuz.rotation.y = Math.PI;
+      yuz.material = new THREE.MeshLambertMaterial({ map: yuzDoku(), transparent: true, alphaTest: .05 });
+      const susler = new THREE.Group(); g.add(susler); g.userData = { yuz, susler };
+      const koz = [0, 0, 0]; koz[t] = i; giydir(g, koz);
+    }, t === 0 ? .48 : .36, [.1, Math.PI - .4, 0], t === 0 ? .16 : .02);
+    if (secili) alt.textContent = "Giyiliyor"; else if (var_) alt.textContent = "Giy"; else alt.append(coin(), String(FIYAT[i]));
+    b.append(on, isim, alt);
+    b.onclick = () => {
+      if (!var_) {
+        if (cuzdan.para < FIYAT[i]) return bildir("Yetersiz coin");
+        cuzdan.para -= FIYAT[i]; cuzdan.sahip[t].push(i);
+      }
+      cuzdan.giyili[t] = i; paraYaz(); giydir(vitrin, cuzdan.giyili); const yer = $("menu").scrollTop; marketEkrani(t); $("menu").scrollTop = yer;
+    };
+    $("urunler").append(b);
+  });
+}
+$("market").onclick = () => marketEkrani();
+PARCA.unshift(["Yetersiz coin", "Not enough coins"]);
 </script>
 </body>
 </html>

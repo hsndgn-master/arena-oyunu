@@ -24,7 +24,7 @@ const BOTLAR = ["Jack","Roxanne","Jane","Clever","Oliver","Emma","Liam","Mia"];
 const yolla = (o, m) => { try { o.ws?.send(JSON.stringify(m)); } catch {} };
 const yay = (oda, m, haric) => oda.p.forEach(o => { if (o.id !== haric) yolla(o, m); });
 const insanlar = oda => [...oda.p.values()].filter(o => o.ws);
-const bilgi = ({ id, ad, x, y, z, r, can, k, d }) => ({ id, ad, x, y, z, r, can, k, d });
+const bilgi = ({ id, ad, x, y, z, r, can, k, d, koz }) => ({ id, ad, x, y, z, r, can, k, d, koz });
 const oyuncu = (ad, ws) => ({ ws, ad, id: crypto.randomUUID().slice(0, 8), x: 0, y: 0, z: 0, r: 0, can: 100, k: 0, d: 0, son: 0, olu: 0 });
 const yeniOda = (kod, ayar) => ({ kod, ayar, p: new Map(), sahip: null, basladi: false });
 const lobiYay = oda => insanlar(oda).forEach(o => yolla(o, { t: "lobi", kod: oda.kod, ayar: oda.ayar, liste: insanlar(oda).map(q => q.ad), sahip: o.id === oda.sahip }));
@@ -69,6 +69,7 @@ export class Oda {
 
   katil(ws, m) {
     const o = oyuncu(String(m.ad || "Oyuncu").slice(0, 14), ws);
+    o.koz = [0, 1, 2].map(i => Math.min(10, Math.max(0, m.koz?.[i] | 0)));
     let oda;
     if (m.t === "kuyruk") {
       oda = this.kuyruk ||= yeniOda(null, { kisi: 6, sure: 180, harita: "Arena" });
